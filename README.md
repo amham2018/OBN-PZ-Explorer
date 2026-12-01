@@ -1,5 +1,7 @@
 # OBN PZ Explorer
 
+**Live application:** [Launch OBN PZ Explorer](https://amham2018.github.io/OBN-PZ-Explorer/)
+
 **Version:** 1.0.0-rc.1 · Created by Ameur Hamdane
 
 A standalone educational ocean-bottom-node (OBN) seismic modeling application. Open `index.html` in a modern browser; no external scripts, build tools, data collection or network access are needed for the simulation.
