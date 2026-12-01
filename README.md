@@ -45,9 +45,15 @@ The test exercises desktop and narrow mobile-sized Chromium viewports, tabs, sam
 ## GitHub Pages deployment
 
 1. Create or identify the intended **OBN-PZ-Explorer** repository. Do not replace a different project.
-2. Confirm the license. `LICENSE-DRAFT` is a proposed MIT license and not an effective grant until the rights holder approves it and renames it `LICENSE`.
+2. Retain the [MIT License](LICENSE) and copyright notice when redistributing the software.
 3. Commit this directory's contents (not the enclosing directory) to the repository's `main` branch. `index.html` must be at the publishing root.
 4. In GitHub repository Settings → Pages, choose Deploy from a branch, `main`, `/ (root)`, then Save.
 5. Confirm the Pages deployment succeeded and open the URL shown by GitHub. Search indexing is permitted by the HTML metadata; actual search inclusion is not guaranteed.
 
-This package has not been uploaded or published yet.
+The application is hosted through GitHub Pages.
+
+## License
+
+Copyright © 2026 Ameur Hamdane.
+
+The software and its associated original documentation are released under the [MIT License](LICENSE). Reuse, modification and redistribution, including commercial use, are permitted subject to retaining the copyright and license notices. The software is provided as is, without warranty. External scientific publications and linked resources retain their respective rights and are not relicensed by this repository.
