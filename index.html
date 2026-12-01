@@ -1,0 +1,618 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><meta name="version" content="1.0.0-rc.1"><meta name="description" content="Interactive ocean-bottom node PZ wavefield separation, obliquity and shear-wave noise"><meta name="theme-color" content="#142b42"><meta name="author" content="Ameur Hamdane"><title>OBN PZ Explorer</title><style>
+:root{--ink:#173047;--muted:#60768a;--line:#d8e2e8;--bg:#eff4f7;--blue:#267caa;--orange:#ba7629;--green:#008b79;--purple:#7954ad}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Arial Narrow',Arial,sans-serif}header{background:#142b42;color:white;padding:24px 30px}header h1{margin:0;font-size:30px;letter-spacing:.3px}header p{margin:6px 0 0;color:#c6d8e7}.shell{max-width:1600px;margin:auto;padding:20px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px}aside,section{background:white;border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}aside{align-self:start}h2{font-size:17px;margin:0 0 10px}h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}.main{display:grid;gap:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.control{margin:9px 0}.control label{display:flex;justify-content:space-between;gap:6px;align-items:center}.control input[type=number]{width:85px;padding:4px;border:1px solid var(--line);border-radius:4px;color:var(--ink);font:inherit}.control input[type=range]{width:100%;accent-color:var(--blue);margin:5px 0 0}select,button{font:inherit;color:var(--ink);border:1px solid #b8cad6;border-radius:5px;background:white;padding:7px 10px}button{cursor:pointer}button:hover{background:#eaf4fa}.buttons{display:flex;gap:8px;flex-wrap:wrap}.note{font-size:12px;color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.kpi{padding:12px;background:#f4f8fa;border:1px solid var(--line);border-radius:6px}.kpi strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--muted)}canvas{width:100%;display:block; height:300px}#traces{height:760px}#gather{height:330px}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 5px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:8px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}a{color:var(--blue)}details{margin-top:12px}summary{cursor:pointer;font-weight:bold}.equation{font-family:var(--typeface);background:#f4f8fa;padding:10px;margin:8px 0}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.warn{color:#a35f20}footer{padding:0 20px 24px;color:var(--muted);font-size:12px;text-align:center}@media(max-width:950px){.shell{grid-template-columns:1fr}.pair{grid-template-columns:1fr}}@media(max-width:550px){.shell{padding:10px}.kpis{grid-template-columns:1fr}.pair{gap:10px}section{padding:10px}table{font-size:10px}th,td{padding:5px 2px}}
+
+/* Hide native number-input stepper arrows; keep direct numeric editing. */
+input[type=number]{appearance:textfield;-moz-appearance:textfield;background:#fff;color-scheme:light;}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+
+#gather{height:560px;touch-action:none;cursor:crosshair}.gtools{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0;padding:12px;background:#f4f8fa;border:1px solid var(--line);border-radius:6px}.gtools label{display:grid;gap:4px;font-size:12px;color:var(--muted)}.gtools input[type=range]{width:110px;accent-color:var(--blue)}.gtools select{max-width:190px}.gtools button{padding:7px 9px}.gscale{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin:7px 0}.gbar{width:150px;height:10px;border:1px solid #b8cad6;background:linear-gradient(90deg,#b44b2a,#fff,#174c83)}@media(max-width:550px){#gather{height:440px}}
+
+/* Explicit contrast for native selectors and the browser-independent display menu. */
+select,select option{color:#173047;background-color:#fff;color-scheme:light}select option:checked,select option:hover{color:#173047;background-color:#eaf4fa}.display-control{display:grid;gap:4px;font-size:12px;color:var(--muted)}.display-menu{position:relative;min-width:192px}.display-menu button{color:#173047;background:#fff;text-align:left;width:100%}.display-menu #display-trigger{padding-right:28px;position:relative}.display-menu #display-trigger:after{content:'▾';position:absolute;right:10px;color:#173047}.display-menu #display-options{position:absolute;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;background:#fff;border:1px solid #b8cad6;border-radius:5px;padding:4px;z-index:30;box-shadow:0 5px 14px #17304725}.display-menu #display-options button{display:block;border:0;white-space:nowrap;border-radius:3px}.display-menu button:hover,.display-menu button:focus-visible{color:#173047;background:#e2eff8}.display-menu button[aria-current=true]{font-weight:bold;background:#eef5f9}.display-menu button[aria-current=true]:hover{background:#d6e9f5}.display-menu [hidden],#gdisplay[hidden]{display:none!important}
+
+/* Ghost Explorer shared visual identity */
+:root{color-scheme:light;--page:#edf3f7;--surface:#fff;--inset:#f4f8fb;--ink:#172c42;--muted:#4b6175;--line:#d3dfe8;--accent:#126580;--accent-bg:#e6f3f6;--accent-line:#c3dfe6;--focus:#167892;--teal:#16746d;--blue:var(--accent);--typeface:"Arial Narrow","Arial Narrow MT","Nimbus Sans Narrow","Liberation Sans Narrow","DejaVu Sans Condensed",Arial,sans-serif;font:16px/1.48 var(--typeface);background:var(--page)}
+body{font:inherit;color:var(--ink);background:linear-gradient(transparent 96px,var(--page) 440px),radial-gradient(ellipse at 94% 0,#cee8e7,transparent 70%) top/100% 440px no-repeat,linear-gradient(#355e8010 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,#355e8010 1px,transparent 1px) 0 0/28px 28px,#e1edf7}
+h1,h2{line-height:1.16}a{color:var(--accent);text-underline-offset:.18em}button,input,select,option{font:inherit}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:3px}.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.skip:focus{position:fixed;z-index:100;top:1rem;left:1rem;padding:.6rem 1rem;background:white}
+.topbar{background:linear-gradient(110deg,#142b42,#174554);border-bottom:1px solid #2c5669;padding:0}.topbar-inner,.shell{max-width:1376px;margin-inline:auto;padding-inline:clamp(18px,4.2vw,60px)}.topbar-inner{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:1rem}.brand{display:inline-flex;align-items:center;gap:.65rem;font-weight:730;color:#f1f5ff;text-decoration:none}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#dff4f6;color:var(--accent)}.brand-mark svg{width:28px;height:28px}nav{display:flex;align-items:center;gap:clamp(.75rem,2.4vw,2rem);flex-wrap:wrap}nav a{font-size:.875rem;font-weight:600;color:#d9eaf3;text-decoration:none}nav a:hover,.brand:hover{color:white;text-decoration:underline}
+.shell{display:block;padding-block:0}.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-block:32px 25px}.intro h1{font-size:clamp(2rem,4.5vw,3rem);letter-spacing:-.02em;font-weight:760;margin:0}.intro p{color:var(--muted);margin:.45rem 0 0}.intro .credit{font-size:.86rem;font-weight:650;color:var(--accent)}.reset{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;flex:none;min-height:40px;padding:.48rem .82rem;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:.875rem;font-weight:660}.reset svg{width:17px;height:17px}.workspace{display:grid;grid-template-columns:282px minmax(0,1fr);gap:18px;align-items:start}.main{gap:18px;min-width:0}.pair{gap:18px}aside,section{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:19px 20px;box-shadow:0 2px 4px #172c4207,0 10px 24px #172c4208;scroll-margin-top:1rem}.parameters{padding:20px 19px;background:linear-gradient(var(--surface),var(--inset))}h2{font-size:1.12rem;letter-spacing:-.025em;font-weight:730;margin:0 0 10px}h3{font-size:.82rem;letter-spacing:.04em;color:var(--muted);margin:18px 0 4px}.control{margin:0;padding:12px 0 9px;border-bottom:1px solid var(--line)}.control label{font-size:.875rem;font-weight:665}.control input[type=number]{width:76px;flex:none;padding:.32rem .4rem;border-radius:7px;background:var(--inset);text-align:right;font-size:.88rem;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;height:19px;background:transparent;cursor:pointer;accent-color:var(--accent)}.control input[type=range]{margin:.45rem 0 .1rem}input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--accent) var(--fill,0%),var(--line) var(--fill,0%))}input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--accent) var(--fill,0%),var(--line) var(--fill,0%))}input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:2px solid white;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--accent);margin-top:-5px}input[type=range]::-moz-range-thumb{width:12px;height:12px;border:2px solid white;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--accent)}input[type=checkbox]{accent-color:var(--accent)}
+button,select{min-height:34px;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:.84rem;font-weight:650;color:var(--ink);background:var(--inset)}button:hover,.reset:hover{background:var(--accent-bg);border-color:var(--accent-line);color:var(--accent)}select{appearance:none;padding-right:27px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-repeat:no-repeat;background-size:4px 4px;background-position:calc(100% - 13px) 52%,calc(100% - 9px) 52%}select option{background:white;color:var(--ink)}.note{font-size:.84rem;color:var(--muted)}.kpis{gap:12px}.kpi{padding:14px 16px 13px;border-radius:12px;background:linear-gradient(var(--surface),var(--inset))}.kpi span{font-size:.83rem;font-weight:650}.kpi strong{font-size:clamp(1.5rem,2.5vw,2rem);letter-spacing:-.025em;color:var(--accent)}.kpi:nth-child(2) strong{color:#7954ad}.kpi:nth-child(3) strong{color:#16746d}table{font:.86rem/1.24 var(--typeface);font-variant-numeric:tabular-nums;white-space:nowrap}thead th{background:var(--inset);color:var(--ink);font-weight:680}th,td{padding:7px 8px}tbody tr:hover{background:var(--inset)}.equation{background:var(--inset);border-radius:8px;font-family:var(--typeface);padding:10px 11px}summary{color:var(--accent)}.legend{font-size:.82rem}.legend i{border-radius:2px;width:8px;height:8px}.toolbar{gap:.75rem;align-items:flex-start}.toolbar h2{margin:0}.toolbar .buttons{font-size:.84rem;align-items:center}.gtools{gap:.5rem .75rem;padding:8px 10px;background:var(--inset);border-radius:8px}.gtools label,.display-control{font-size:.82rem;font-weight:650;color:var(--muted)}.display-menu button{background:var(--inset);color:var(--ink)}.display-menu button:hover,.display-menu button:focus-visible{background:var(--accent-bg);color:var(--accent)}.display-menu #display-options{border-radius:8px;border-color:var(--line)}.display-menu button[aria-current=true]{background:var(--accent-bg);color:var(--accent)}.gscale{font-size:.8rem}.gbar{border-radius:3px}#gather{height:600px}footer{margin-top:21px;border-top:1px solid var(--line);padding:14px 0 22px;text-align:left;font-size:.81rem;font-weight:650;color:var(--muted)}
+@media(min-width:951px) and (min-height:650px){.parameters{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:thin}}@media(max-width:1100px){.pair{grid-template-columns:minmax(0,1fr)}}@media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr)}.pair{grid-template-columns:1fr 1fr}}@media(max-width:740px){.pair{grid-template-columns:minmax(0,1fr)}.intro{margin-block:22px 18px}.topbar-inner{flex-wrap:wrap;padding-block:.45rem}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#gather{height:480px}}@media(max-width:440px){.intro{flex-wrap:wrap;align-items:flex-start}.kpis{grid-template-columns:1fr}aside,section{padding:14px 12px}.topbar-inner nav{gap:.6rem}.topbar-inner nav a{font-size:.76rem}#gather{height:440px}}
+</style><style>.angle-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.angle-panel{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.angle-panel h3{margin:0 0 8px}.angle-panel canvas{height:230px}.angle-values{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}.angle-values strong{font-size:21px;display:block}.angle-chart{height:280px!important}@media(max-width:700px){.angle-grid{grid-template-columns:1fr}}</style><style>.gather-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding-bottom:6px;border-bottom:1px solid var(--line)}.gather-tabs{display:flex;flex-wrap:wrap;gap:6px}.gather-tabs [role=tab]{border:0;border-radius:0;padding:9px 12px;background:transparent;color:inherit}.gather-tabs [aria-selected=true]{box-shadow:inset 0 -3px #087a68;color:#087064;font-weight:700}#receiver-gather [hidden]{display:none!important}</style><style>
+.workspace-tabs{margin:0 0 16px;border-bottom:1px solid var(--line)}
+.workspace-tabs button{font-size:1rem}
+#explorer[data-view="obliquity"] [data-pz],#explorer[data-view="pz"] [data-da],
+body:has(#explorer[data-view="obliquity"]) nav [data-pz],body:has(#explorer[data-view="pz"]) nav [data-da]{display:none!important}
+#explorer:not([data-view="noise"]) [data-noise],#explorer[data-view="noise"] [data-pz],body:has(#explorer[data-view="noise"]) nav :is([data-da],[data-pz]){display:none!important}
+#explorer:not([data-view="sensor"]) [data-sensor],#explorer[data-view="sensor"] :is([data-pz],#controls,#receiver-gather),body:has(#explorer[data-view="sensor"]) nav a:not([href="#model-inputs"]){display:none!important}
+.sensor-field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.sensor-field input{width:76px}.gather-header h2{margin:0}
+</style><style>
+#sensorView,#daDetails{display:grid;gap:18px;min-width:0}
+#daDetails[hidden]{display:none!important}
+#sensorControls select{max-width:58%}
+#sensorControls input:disabled{opacity:.5}
+#sensorView p,#sensorView .equation{overflow-wrap:break-word}
+#sensorView .toolbar label{color:var(--muted);font-size:.85rem}
+</style><style>#gr_geoResponse,#gr_hydroResponse,#gr_filterResponse{height:300px}#gr_before,#gr_after{height:350px}#gr_spectralAmp,#gr_spectralPhase{height:250px}</style><style>#sensorView canvas.sensor-wiggle{height:410px}#sensorView #gr_spectralAmp,#sensorView #gr_spectralAmpAfter,#sensorView #gr_spectralPhase,#sensorView #gr_spectralPhaseAfter{height:210px}</style><style>.sg_grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sg_grid .angle-panel{padding:7px}.sg_grid canvas.sg_gather{height:440px;touch-action:none;cursor:crosshair}#gr_spectralAmp,#gr_spectralPhase{height:260px!important}#gr_geometry input[type=number],#sensorView .gtools input[type=number]{width:82px}@media(max-width:800px){.sg_grid{grid-template-columns:1fr}}</style><style>#sensorView .sg_grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}#sensorView canvas.sg_gather{height:600px;touch-action:none;cursor:crosshair}#sensorView .sg_grid .angle-panel{padding:0;border:0;border-radius:0}#sensorView .sg_grid .angle-panel h3{margin:12px 0 4px}@media(max-width:740px){#sensorView canvas.sg_gather{height:480px}}@media(max-width:440px){#sensorView canvas.sg_gather{height:440px}}</style><style>#sensorView .sg_grid .angle-panel[hidden]{display:none!important}</style><style>#waveletControls [hidden]{display:none!important}#waveletControls select{max-width:60%}</style><style>.phase-values{display:flex;flex-wrap:wrap;gap:5px 14px;padding:9px 11px;margin:4px 0 10px;background:var(--inset);border:1px solid var(--line);border-radius:7px;font-variant-numeric:tabular-nums}.phase-values strong{width:100%;color:var(--ink)}.phase-values span{font-weight:650}</style></head><body><a class="skip" href="#explorer">Skip to explorer</a><header class="topbar"><div class="topbar-inner"><a class="brand" href="#explorer"><span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M6 17h4l3-7 5 13 3-6h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>Marine seismic</a><nav aria-label="Page sections"><a href="#model-inputs">Model inputs</a><a data-pz href="#selected-traces">Selected traces</a><a data-da href="#incidence-angles">Angles</a><a href="#receiver-gather">Gather</a><a data-pz href="#reference">Model &amp; reference</a></nav></div></header><div class="shell" id="explorer" data-view="pz"><div class="intro"><div><h1>OBN PZ Explorer</h1><p>Explore pressure and vertical geophone recordings from an ocean-bottom node.</p><p class="credit">Created by Ameur Hamdane</p></div><button type="button" id="reset" class="reset"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3.4 8.5a6.8 6.8 0 1 1 .9 5.4M3.4 3.8v4.7h4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset inputs</button></div><div class="gather-tabs workspace-tabs" role="tablist" aria-label="Explorer views">
+<button type="button" role="tab" id="generalTab" aria-controls="workspacePanel" aria-selected="true">PZ separation</button>
+<button type="button" role="tab" id="obliqueTab" aria-controls="workspacePanel" aria-selected="false" tabindex="-1">Obliquity correction</button>
+<button type="button" role="tab" id="noiseTab" aria-controls="workspacePanel" aria-selected="false" tabindex="-1">Noise</button>
+<button type="button" role="tab" id="sensorTab" aria-controls="workspacePanel" aria-selected="false" tabindex="-1">Geophone &amp; hydrophone</button>
+</div><div class="workspace" id="workspacePanel" role="tabpanel" aria-labelledby="generalTab"><aside class="parameters" id="model-inputs"><h2>Model inputs</h2><div id="samplingControls"><h3>Sampling</h3><div class="control"><label for="gr_dt">Sampling interval (ms)<select id="gr_dt"><option value="0.5">0.5</option><option value="1" selected>1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option></select></label><p class="note" id="gr_nyquist"></p></div><label class="note"><input type="checkbox" id="aa" checked> Source anti-alias filter</label><p class="note" id="aa_status"></p></div><div id="waveletControls"><h3>Source wavelet</h3><div class="control"><label for="wv_kind">Wavelet type<select id="wv_kind"><option value="legacy">Gaussian sine (original)</option><option value="ricker">Ricker</option><option value="ormsby">Ormsby</option><option value="klauder">Klauder</option></select></label></div><div id="wv_orm" hidden><p class="note">Four band corners (Hz)</p><div class="control"><label for="wv_f1">f1 (Hz)<input id="wv_f1" type="number" min="1" max="200" step="1" value="5"></label></div><div class="control"><label for="wv_f2">f2 (Hz)<input id="wv_f2" type="number" min="1" max="200" step="1" value="10"></label></div><div class="control"><label for="wv_f3">f3 (Hz)<input id="wv_f3" type="number" min="1" max="200" step="1" value="45"></label></div><div class="control"><label for="wv_f4">f4 (Hz)<input id="wv_f4" type="number" min="1" max="200" step="1" value="65"></label></div></div><div id="wv_kla" hidden><div class="control"><label for="wv_start">Sweep start (Hz)<input type="number" id="wv_start" min="1" max="199" value="8"></label></div><div class="control"><label for="wv_end">Sweep end (Hz)<input type="number" id="wv_end" min="2" max="200" value="65"></label></div><div class="control"><label for="wv_duration">Sweep duration (s)<input type="number" id="wv_duration" min="0.1" max="1.5" step="0.1" value="1"></label></div></div><p class="note" id="wv_note">Original Gaussian-windowed sine.</p></div><div data-sensor id="sg_sidebar"><h3>Acquisition geometry</h3><div class="control"><label for="sg_H">Water depth (m)<input id="sg_H" type="number" min="100" max="4000" step="50" value="1000"></label><input id="sg_Hr" type="range" aria-label="Water depth (m)" min="100" max="4000" step="50" value="1000"></div><div class="control"><label for="sg_zs">Source depth (m)<input id="sg_zs" type="number" min="1" max="60" step="1" value="10"></label><input id="sg_zsr" type="range" aria-label="Source depth (m)" min="1" max="60" step="1" value="10"></div><div class="control"><label for="sg_xmax">Maximum offset (km)<input id="sg_xmax" type="number" min="1" max="20" step="0.5" value="10"></label><input id="sg_xmaxr" type="range" aria-label="Maximum offset (km)" min="1" max="20" step="0.5" value="10"></div></div><div id="sensorControls" data-sensor><h3>Geophone</h3><div class="control"><label for="gr_natural">Natural frequency (Hz)<input id="gr_natural" type="number" min="1" max="50" step="0.5" value="10"></label><input type="range" id="gr_natural_range" aria-label="Natural frequency (Hz)" min="1" max="50" step="0.5" value="10"></div><div class="control"><label for="gr_damping">Damping ratio<input id="gr_damping" type="number" min="0.1" max="1.5" step="0.05" value="0.7"></label><input type="range" id="gr_damping_range" aria-label="Damping ratio" min="0.1" max="1.5" step="0.05" value="0.7"></div><div class="control"><label for="gr_sensitivity">Geophone sensitivity (V/(m/s))<input id="gr_sensitivity" type="number" min="1" max="200" step=".1" value="28.8"></label><input type="range" id="gr_sensitivity_range" aria-label="Geophone sensitivity (V/(m/s))" min="1" max="200" step=".1" value="28.8"></div><div class="control"><label for="gr_delay">Geophone delay (ms)<input type="number" id="gr_delay" min="0" max="20" step=".5" value="0"></label><input type="range" id="gr_delay_range" aria-label="Geophone delay (ms)" min="0" max="20" step=".5" value="0"></div><div class="control"><label for="gr_noise">Geophone noise (µV RMS)<input type="number" id="gr_noise" min="0" max="20" step=".1" value="0"></label><input type="range" id="gr_noise_range" aria-label="Geophone noise (µV RMS)" min="0" max="20" step=".1" value="0"></div><h3>Hydrophone</h3><div class="control"><label for="gr_hydSens">Hydrophone sensitivity (mV/Pa)<input id="gr_hydSens" type="number" min="0.01" max="2" step="0.01" value="0.1"></label><input type="range" id="gr_hydSens_range" aria-label="Hydrophone sensitivity (mV/Pa)" min="0.01" max="2" step="0.01" value="0.1"></div><div class="control"><label for="gr_hp">Hydrophone high-pass corner (Hz)<input type="number" id="gr_hp" min="0" max="50" step=".5" value="0"></label><input type="range" id="gr_hp_range" aria-label="Hydrophone high-pass corner (Hz)" min="0" max="50" step=".5" value="0"></div><h3>Plane wave</h3><div class="control"><label for="gr_waterDensity">Water density (kg/m³)<input id="gr_waterDensity" type="number" min="950" max="1100" step="5" value="1025"></label><input type="range" id="gr_waterDensity_range" aria-label="Water density (kg/m³)" min="950" max="1100" step="5" value="1025"></div><div class="control"><label for="gr_soundSpeed">Water sound speed (m/s)<input id="gr_soundSpeed" type="number" min="1300" max="1800" step="10" value="1500"></label><input type="range" id="gr_soundSpeed_range" aria-label="Water sound speed (m/s)" min="1300" max="1800" step="10" value="1500"></div><div class="control"><label for="gr_angle">Response-plot incidence (°)<input id="gr_angle" type="number" min="0" max="85" step="1" value="30"></label><input type="range" id="gr_angle_range" aria-label="Response-plot incidence (°)" min="0" max="85" step="1" value="30"></div><div class="control"><label for="gr_direction">Propagation<select id="gr_direction"><option value="-1">Downgoing</option></select></label></div><div class="control"><label for="gr_packetHz">Wavelet frequency (Hz)<input id="gr_packetHz" type="number" min="5" max="80" step="1" value="15"></label><input type="range" id="gr_packetHz_range" aria-label="Wavelet frequency (Hz)" min="5" max="80" step="1" value="15"></div><h3>Matching filter</h3><div class="control"><label for="gr_stabilizer">Inverse-filter stabilization (%)<input id="gr_stabilizer" type="number" min="0.1" max="30" step="0.1" value="5"></label><input type="range" id="gr_stabilizer_range" aria-label="Inverse-filter stabilization (%)" min="0.1" max="30" step="0.1" value="5"></div><div class="control"><label for="gr_band">Processing band<select id="gr_band"><option value="full">Full band</option><option value="taper">Cosine-tapered</option></select></label></div><div class="control"><label for="gr_low">Lower passband edge (Hz)<input type="number" id="gr_low" min="1" max="35" step="1" value="5"></label><input type="range" id="gr_low_range" aria-label="Lower passband edge (Hz)" min="1" max="35" step="1" value="5"></div><div class="control"><label for="gr_high">Upper passband edge (Hz)<input type="number" id="gr_high" min="40" max="200" step="1" value="100"></label><input type="range" id="gr_high_range" aria-label="Upper passband edge (Hz)" min="40" max="200" step="1" value="100"></div></div><div id="noiseControls" data-noise></div><div id="controls"></div></aside><main class="main"><div id="sensorView" data-sensor>
+<section><h2>Geophone response and velocity-to-pressure conversion</h2>
+<p>Follow a downgoing direct-arrival acoustic plane wave through a moving-coil geophone and a hydrophone with adjustable low-frequency response. The geophone measures vertical particle velocity and the hydrophone measures pressure at the same point. This example uses the explorer’s recorded polarity: downward velocity is positive and recorded pressure is the negative of physical pressure.</p>
+<div class="equation">G(s) = S<sub>g</sub> s² / (s² + 2ζω₀s + ω₀²) &nbsp; · &nbsp; ω₀ = 2πf₀<br>P = K v<sub>z</sub> &nbsp; · &nbsp; K = ±ρc / cos θ</div>
+<p class="note">S<sub>g</sub> is geophone sensitivity in V/(m/s), ζ is damping ratio, and f₀ is natural frequency. G converts vertical velocity (m/s) to geophone voltage. K converts vertical velocity to recorded pressure (Pa): negative for the downgoing direct arrival. Sensor coupling and mixed arrivals are outside this single-wave example.</p>
+<p class="note" id="gr_conversion"></p></section>
+<section><h2>1 · Instrument responses</h2><p class="note">Absolute sensor sensitivities, with absolute wrapped phase (0–180°). Each response is plotted in its own physical units; the conversion filter includes acoustic impedance, incidence and recording polarity.</p><div class="pair"><div class="angle-panel"><h3>Geophone response · G(f)</h3><canvas id="gr_geoResponse"></canvas></div><div class="angle-panel"><h3>Hydrophone response · H(f)</h3><canvas id="gr_hydroResponse"></canvas></div></div></section><section><h2>2 · Geophone → hydrophone matching filter</h2><div class="equation">F(f) = W(f) H(f) K G*(f) / (|G(f)|² + (ε S<sub>g</sub>)²)</div><div class="angle-panel"><h3>Filter amplitude and phase · selected incidence angle</h3><canvas id="gr_filterResponse"></canvas><p class="note">Regularized complex inverse of G, followed by pressure scaling and H. The phase includes the selected propagation polarity. W is the optional band taper; ε stabilizes the inverse.</p></div><p class="note" id="gr_readout"></p><p id="gr_validation" role="status"></p></section><section><h2>3 · DA common-node gather</h2><p class="note">One downgoing direct arrival; fixed receiver, signed shot offsets. Geometry is shared with the Obliquity tab. Matching uses the DA incidence angle at each offset. Drag a rectangle on any gather to select the same spectral window on all three.</p>
+<div class="gtools" id="gr_geometry"><label>Gather component<select id="sg_component"><option value="0">Raw geophone (before matching)</option><option value="1">Matched geophone (after matching)</option><option value="2">Reference hydrophone</option></select></label><label>Shot spacing (m)<select id="sg_spacing"></select></label><label>Display<select id="sg_display"><option value="color">Color amplitude</option><option value="gray">Grayscale amplitude</option><option value="wiggle">Wiggle (positive fill)</option><option value="wiggleNeg">Wiggle (negative fill)</option></select></label><label>Amplitude gain <span id="sg_gainlabel">3×</span><input id="sg_gain" type="range" min="0.25" max="20" step=".25" value="3"></label><label><span>Enhance weak arrivals</span><input type="checkbox" id="sg_contrast" checked></label><label>Offset zoom <span id="sg_xlabel">1×</span><input id="sg_xzoom" type="range" min="1" max="10" step=".25" value="1"></label><label>Time zoom <span id="sg_tlabel">1×</span><input id="sg_tzoom" type="range" min="1" max="10" step=".25" value="1"></label><button id="sg_viewreset">Reset view</button></div>
+<div class="gtools"><label>Offset min (km)<input id="sg_x0" type="number" step=".1"></label><label>Offset max (km)<input id="sg_x1" type="number" step=".1"></label><label>Time start (s)<input id="sg_t0" type="number" step=".01"></label><label>Time end (s)<input id="sg_t1" type="number" step=".01"></label><button id="sg_reset">Full window</button><label>Window taper<select id="sg_taper"><option value="hann">Hann</option><option value="rect">Rectangular</option></select></label></div>
+<div class="sg_grid"><div class="angle-panel"><h3>Raw geophone (µV)</h3><canvas id="gr_before" class="sg_gather"></canvas></div><div class="angle-panel"><h3>Matched geophone (mV)</h3><canvas id="gr_after" class="sg_gather"></canvas></div><div class="angle-panel"><h3>Reference hydrophone (mV)</h3><canvas id="gr_hydroGather" class="sg_gather"></canvas></div></div><p class="note">Raw geophone uses its own voltage scale; matched and reference share a scale. Blue is positive, rust negative. The shaded rectangle is the calculation window.</p><h3>Windowed amplitude spectra</h3><canvas id="gr_spectralAmp"></canvas><h3>Windowed absolute wrapped phase spectra</h3><canvas id="gr_spectralPhase"></canvas><h3>Relative phase mismatch</h3><canvas id="gr_relativePhase" style="height:250px" aria-label="Signed matched geophone versus reference hydrophone phase error"></canvas><p class="note">Signed cross-spectral phase error; 0° means alignment, ±180° means opposite polarity. Absolute phase alone cannot distinguish opposite signed phases.</p><div class="legend"><span><i style="background:#b46b24"></i>Raw geophone</span><span><i style="background:#008b79"></i>Matched geophone</span><span><i style="background:#174c83"></i>Reference hydrophone</span></div><p class="note">Amplitude is RMS across selected shot spectra (dB re 1 V). Phase is the angle of the complex sum after removing each DA travel-time phase, so moveout does not cancel the signal. Frequencies below −60 dB of each coherent peak are masked. Move the pointer across any phase chart to inspect numerical phase values in degrees. Phase is the absolute value of principal phase, from 0° to 180°. Phase sign is hidden for display only; complex matching retains signed phase. Identical time windows, sampling interval and taper are used for all channels. Source wavelets are sampled directly; frequencies above Nyquist may alias. The sampling control applies to this sensor tab.</p><p id="gr_seisMetrics" class="note"></p><select id="gr_tracePick" hidden><option>0</option><option>1</option></select><input type="checkbox" id="gr_reference" hidden></section></div><div class="pair" data-pz><section><h2>Acquisition geometry</h2><canvas id="rays" aria-label="Raypaths for the eight events"></canvas><div id="legend" class="legend"></div><p class="note">Flat layers; ray segments obey Snell's law. Vertical scale may differ from horizontal.</p></section><section><h2>Event reference</h2><div style="overflow:auto"><table><thead><tr><th>Arrival</th><th>Time (s)</th><th>θref (°)</th><th>P amp.</th><th>Gain</th></tr></thead><tbody id="events"></tbody></table></div><p class="note">θref is the assigned obliquity angle measured from the vertical. For Z modeling and obliquity correction, the DA and upgoing reflection use θ<sub>DA</sub>, while the WBM and downgoing reflection use θ<sub>WBM</sub>. Gain is the applied dimensionless obliquity factor; the amplitude is relative to the direct arrival at the selected offset.</p><div class="equation">P = U + D<br>Z<sub>raw</sub> = Σ s<sub>j</sub> P<sub>j</sub> cos θ<sub>ref,j</sub><br>Z<sub>obl</sub> = Σ G<sub>j</sub> Z<sub>raw,j</sub><br>Upgoing = (P + Z<sub>c</sub>)/2<br>Downgoing = (P − Z<sub>c</sub>)/2</div><p class="note">s = +1 for upgoing and −1 for downgoing in the specified recording convention. θ<sub>ref</sub> = θ<sub>DA</sub> for DA and upgoing, and θ<sub>ref</sub> = θ<sub>WBM</sub> for WBM and downgoing.</p></section></div><section id="selected-traces" data-pz><div class="toolbar"><h2>Selected-offset traces</h2><div class="buttons"><button id="resolve" type="button">Choose clear offset</button><label><input type="checkbox" id="boost"> Enhance weak arrivals (display only)</label><label>Display <select id="traceStyle"><option value="positive">Wiggle (positive fill)</option><option value="negative">Wiggle (negative fill)</option><option value="color">Color amplitude</option></select></label><label>Time window <select id="traceWindow"><option value="all">All arrivals</option><option value="0">Direct arrival</option><option value="1">Water-bottom multiple</option><option value="2">R1 upgoing</option><option value="3">R1 downgoing</option><option value="4">R2 upgoing</option><option value="5">R2 downgoing</option><option value="6">R3 upgoing</option><option value="7">R3 downgoing</option></select></label></div></div><canvas id="traces" aria-label="Hydrophone, geophone, corrected geophone and separated wavefields"></canvas><p class="note">Choose an arrival for a 400 ms window that stays steady as wavelet frequency changes. In color view, blue is positive and rust is negative. All eight arrivals are superimposed on the same physical time axis in P, raw Z and obliquity-corrected Z. Obliquity-corrected Z applies only obliquity gain; Upgoing and Downgoing additionally use the Z calibration factor. At zero offset, raw and obliquity-corrected Z are identical. Traces use windowed-sinc interpolation. Enhance weak arrivals applies smooth amplitude compression; turn it off for linear amplitudes. <span id="overlap" class="warn"></span></p></section><div id="daDetails" hidden><section id="incidence-angles"><h2>DA and WBM · takeoff and receiver incidence angles</h2><p class="note">Angles are measured from the vertical (0° = vertical, 90° = horizontal). In this flat, constant-velocity water layer the takeoff and receiver incidence angles have equal magnitudes. For Z modeling, the DA and upgoing reflection use the DA angle, while the WBM and downgoing reflection use the WBM angle.</p><div class="angle-grid"><div class="angle-panel"><h3>Direct arrival (DA)</h3><canvas id="angleDA" aria-label="Direct arrival ray and angles"></canvas><div class="equation">θ<sub>DA</sub> = atan(|x| / (H − z<sub>s</sub>))</div><div class="angle-values" id="angleDAvalues"></div></div><div class="angle-panel"><h3>Water-bottom multiple (WBM)</h3><canvas id="angleWB" aria-label="Water-bottom multiple ray and angles"></canvas><div class="equation">θ<sub>WBM</sub> = atan(|x| / (3H − z<sub>s</sub>))</div><div class="angle-values" id="angleWBvalues"></div></div></div><h3>Incidence angle versus absolute offset</h3><canvas class="angle-chart" id="angleCurve" aria-label="DA and WBM incidence angle versus absolute offset"></canvas><div class="legend"><span><i style="background:#267caa"></i>Direct arrival</span><span><i style="background:#ba7629"></i>Water-bottom multiple</span></div><p class="note">H = water depth; z<sub>s</sub> = source depth; |x| = absolute offset. At nonzero offset θ<sub>DA</sub> &gt; θ<sub>WBM</sub>. The ideal vertical-component correction is 1/cos θ; PZ separation uses the ideal gain and the DA demonstration uses the adjustable maximum angle. Geometry, offset and model controls update this panel automatically. Ray sketches use equal horizontal and vertical scales.</p></section><section><h3>DA obliquity correction versus takeoff angle</h3>
+<div class="equation">G(θ) = 1 / cos(min(θ, θmax))</div>
+
+<label id="daMaxControl" hidden>Maximum correction angle <output id="daMaxValue" for="daMax"></output><input id="daMax" type="range" min="0" max="89" step="1"></label><canvas class="angle-chart" id="daGainCurve" aria-label="Angle-limited direct-arrival gain versus takeoff angle"></canvas>
+</section><section><div class="toolbar"><h2>DA-only synthetic at the selected offset</h2><label>Display <select id="daStyle"><option value="positive">Wiggle (positive fill)</option><option value="negative">Wiggle (negative fill)</option><option value="color">Color amplitude</option></select></label></div><label><input id="daFullTime" type="checkbox"> Show full offset time range</label>
+<p class="note">The arrival display spans 400 ms; long wavelets may extend outside it. Lower frequencies broaden the wavelet and higher frequencies narrow it. The three traces use the same amplitude scale. Positive wiggles rise above the baseline. In color view, blue is positive and rust is negative. For this downgoing arrival, the target Z is −P. The demonstration isolates the angle correction using an ideal sensor and the selected wavelet frequency.</p>
+<canvas class="angle-chart" id="daEffect" aria-label="Direct arrival target, raw Z and obliquity-corrected Z on a shared amplitude scale"></canvas>
+<p class="note" id="daEffectSummary"></p></section>
+</div><section id="receiver-gather" aria-label="Receiver gathers"><div class="gather-header"><h2 id="gatherHeading">Direct-arrival gather</h2><select id="daChannel" aria-label="DA gather component" hidden><option value="corrected">Obliquity-corrected Z</option><option value="raw">Raw Z</option><option value="target">Target −P</option></select><select id="gmode" aria-label="Gather component"><option value="P">Hydrophone pressure (P)</option><option value="Z">Raw Z</option><option value="O">Obliquity-corrected Z</option><option value="C">Calibrated Z</option><option value="U" selected>Upgoing pressure</option><option value="D">Downgoing pressure</option></select><select id="noiseChannel" aria-label="Noise gather component" hidden><optgroup label="Noise on Z"><option value="Sn">Total noise on Z</option><option value="bedSV">Seabed P-to-SV conversion</option><option value="sa">R1 P-to-SV reflection</option><option value="ps2">R2 P-to-SV reflection</option><option value="ps3">R3 P-to-SV reflection</option><option value="revSV">SV reverberation</option><option value="scatSV">Scattered S-wave coda</option><option value="shTilt">SH leakage from sensor tilt</option><option value="scholte">Scholte interface wave</option><option value="ring">Receiver ringing</option></optgroup><option value="P">Hydrophone pressure (P)</option><option value="Zclean">Raw Z without noise</option><option value="Z">Raw Z with noise</option><option value="U">Upgoing pressure with noise</option><option value="D">Downgoing pressure with noise</option></select></div><p data-noise class="note">Adjust each noise strength to compare its contribution. Select Hydrophone pressure (P) for the pressure reference.</p><details data-noise><summary>Noise model assumptions</summary><p>SV and SH denote shear waves polarized in the vertical incidence plane and perpendicular to it, respectively. Each percentage scales its component’s modeled amplitude before summation on Z.</p><p>Seabed P-to-SV conversion adds angle-dependent SV to Z at the incident arrival time. R1–R3 P-to-SV reflections use a downgoing P-wave leg and an upgoing SV-wave leg in the sediment. The SV reverberation adds a two-way S leg between R1 and the seabed. Timing for these subsurface paths is ray-traced; amplitudes are illustrative. The scattered coda and SH tilt leakage are repeatable proxies for scattering and horizontal motion leaking into Z. The Scholte example uses three interface-wave bands with different speeds; receiver ringing is a delayed oscillatory response to the direct arrival. All controls add only to Z in this demonstration. A full elastic boundary response, three-component polarization and sensor coupling would require a different model.</p></details><div id="gatherPanel"><div class="gtools"><div class="display-control"><span id="display-label">Display</span><div class="display-menu" id="display-menu"><button type="button" id="display-trigger" aria-labelledby="display-label display-trigger" aria-expanded="false" aria-controls="display-options">Color amplitude</button><div id="display-options" hidden><button type="button" data-display="color">Color amplitude</button><button type="button" data-display="gray">Grayscale amplitude</button><button type="button" data-display="wiggle">Wiggle (positive fill)</button><button type="button" data-display="wiggleNeg">Wiggle (negative fill)</button></div></div><select id="gdisplay" hidden aria-hidden="true" tabindex="-1"><option value="color">Color amplitude</option><option value="gray">Grayscale amplitude</option><option value="wiggle">Wiggle (positive fill)</option><option value="wiggleNeg">Wiggle (negative fill)</option></select></div><label>Shot spacing (m) <select id="shotSpacing"><option value="6.25">6.25</option><option value="12.5">12.5</option><option value="25">25</option><option value="50">50</option><option value="75">75</option><option value="100" selected>100</option></select></label><label>Amplitude gain <span id="ggainlabel">3.0×</span><input id="ggain" type="range" min="0.25" max="20" step="0.25" value="3"></label><label><span>Enhance weak arrivals</span><input type="checkbox" id="gcontrast" checked></label><label>Offset zoom <span id="gxlabel">1×</span><input id="gxzoom" type="range" min="1" max="10" step="0.25" value="1"></label><label>Time zoom <span id="gtlabel">1×</span><input id="gtzoom" type="range" min="1" max="10" step="0.25" value="1"></label><button id="greset">Reset view</button></div><canvas id="gather" aria-label="Interpolated signed-offset synthetic common receiver gather"></canvas><div class="gscale"><span>−</span><span class="gbar" id="gbar"></span><span>+</span><span id="ginfo"></span></div></div></section><section id="reference" data-pz><h2>Model assumptions and references</h2><p>The eight acoustic arrivals are the direct arrival, the first water-bottom multiple, and an upgoing primary and free-surface-reflected downgoing arrival for each of three sub-seabed reflectors. All three use the sediment velocity. Deeper reflections include a two-way transmission factor of 1 − R² at each overlying sub-seabed reflector. The free surface has pressure reflection coefficient −1; the default seabed and reflector coefficients are positive. The selected source wavelet is used for each acoustic pressure arrival. Shear and interface noise retain their original signatures. Z has opposite sign for downgoing events and the same sign for upgoing events.</p><details open><summary>Ray tracing and amplitudes</summary><p>Horizontal slowness p is solved by bisection for x = Σ hᵢ p vᵢ / √(1−(p vᵢ)²). Travel time is Σ hᵢ / [vᵢ √(1−(p vᵢ)²)]. The vertical distance traveled in water is H − zₛ for the direct arrival and upgoing primaries, and 3H − zₛ for the water-bottom multiple and free-surface-reflected downgoing arrivals. Each sub-seabed reflection also traverses twice its reflector depth below the seabed. Relative pressure amplitudes use approximate inverse total path length spreading, a user-defined water-bottom reflection coefficient, and normal-incidence pressure transmission product 4Z₁Z₂/(Z₁+Z₂)². This is not full elastic Zoeppritz modeling.</p></details><details open><summary>Obliquity and phase</summary><p>For an acoustic plane wave, the vertical velocity component scales with cos θ. In the PZ, obliquity and noise views, raw Z is the impedance-scaled vertical geophone signal expressed in relative pressure units. The explorer uses downward-positive Z and records P with the opposite sign to physical pressure. Each acoustic event receives its modeled obliquity gain before PZ separation. At zero offset this gain is one. The geophone gain, phase, timing and calibration controls let you explore sensor mismatch.</p></details><details><summary>References and polarity</summary><p><a href="https://seg.org/wp-content/uploads/2025/11/seg_polarity_1975.pdf" target="_blank" rel="noopener noreferrer">Thigpen, Dalby &amp; Landrum (1975), SEG impulse polarity standard</a> — pressure increase has negative first motion.</p><p><a href="https://www.crewes.org/Documents/ResearchReports/2000/2000-07c.pdf" target="_blank" rel="noopener noreferrer">Brown et al. (2000), acquisition polarity standard for multicomponent seismic data</a> — relative P/Z signs, downgoing opposite, upgoing same.</p><p><a href="https://sepwww.stanford.edu/data/media/public/docs/sep145/ohad1/paper_html/node2.html" target="_blank" rel="noopener noreferrer">Barak (2011), PZ summation, Stanford Exploration Project</a> — angle-dependent pressure/velocity scaling. The physical-pressure equations there use a different sign representation from the recording convention here.</p><p><a href="https://wiki.seg.org/wiki/Processing_of_PP_data" target="_blank" rel="noopener noreferrer">Yilmaz, Seismic Data Analysis, Processing of PP data</a> — dual sensor calibration and summation.</p></details></section></main></div><footer>Created by Ameur Hamdane · OBN PZ Explorer · v1.0.0-rc.1 · standalone educational synthetic model · no external scripts or data collection</footer></div><script>
+'use strict';
+const specs=[['Geometry','H','Water depth','m',100,4000,50,1000],['Geometry','zs','Source depth','m',1,60,1,10],['Geometry','x','Selected absolute offset','km',0,20,.1,.5],['Geometry','xmax','Gather maximum absolute offset','km',1,20,.5,10],['Geometry','h','R1 depth below seabed','m',50,2000,50,500],['Geometry','h2','R2 depth below R1','m',50,2000,50,500],['Geometry','h3','R3 depth below R2','m',50,2000,50,500],['Medium','c','Water sound speed','m/s',1300,1800,10,1500],['Medium','rho','Water density','kg/m³',950,1100,5,1025],['Medium','vp','Sediment P-wave speed','m/s',1500,4500,50,2500],['Medium','rhos','Sediment density','kg/m³',1500,3000,50,2100],['Medium','rb','Water-bottom reflectivity','',0,.95,.01,.55],['Medium','rr','R1 reflectivity','',-.9,.9,.01,.3],['Medium','rr2','R2 reflectivity','',-.9,.9,.01,.25],['Medium','rr3','R3 reflectivity','',-.9,.9,.01,.2],['Signature','f','Wavelet frequency','Hz',5,80,1,25],['Geophone','zg','Z gain','×',.1,2,.01,1],['Geophone','cal','Z calibration factor','×',.1,3,.01,1],['Geophone','phase','Z phase rotation','°',-180,180,1,0],['Geophone','shift','Z time shift','ms',-50,50,1,0],['Geophone','amax','Maximum correction angle','°',0,89,1,75],['Shear and related noise', 'bedSV', 'Seabed P-to-SV conversion', '%', 0, 100, 1, 100],['Shear and related noise', 'sa', 'R1 P-to-SV reflection', '%', 0, 100, 1, 100],['Shear and related noise', 'ps2', 'R2 P-to-SV reflection', '%', 0, 100, 1, 100],['Shear and related noise', 'ps3', 'R3 P-to-SV reflection', '%', 0, 100, 1, 100],['Shear and related noise', 'revSV', 'SV reverberation', '%', 0, 100, 1, 100],['Shear and related noise', 'scatSV', 'Scattered S-wave coda', '%', 0, 100, 1, 100],['Shear and related noise', 'shTilt', 'SH leakage from sensor tilt', '%', 0, 100, 1, 100],['Shear and related noise', 'scholte', 'Scholte interface wave', '%', 0, 100, 1, 100],['Shear and related noise', 'ring', 'Receiver ringing', '%', 0, 100, 1, 100],['Shear and related noise','sf','Shear frequency','Hz',3,50,1,12],['Shear and related noise','sv','Sediment S-wave speed','m/s',300,1450,50,1200],['Shear and related noise','att','Noise attenuation','dB',0,40,1,0]];
+const $=id=>document.getElementById(id), state={}, colors=['#267caa','#ba7629','#008b79','#7954ad'], names=['DA','WBM','R1 upgoing','R1 downgoing','R2 upgoing','R2 downgoing','R3 upgoing','R3 downgoing'];
+function controlValue(k){return k==='x'?Math.abs(state[k]):state[k]}
+function setStateValue(k,v){if(k==='x'){const s=state[k]===0?1:Math.sign(state[k]);state[k]=s*Math.abs(v)}else state[k]=v}
+function syncControl(k){const v=controlValue(k);$(k).value=v;$(k+'r').value=v}
+let group='',pending=false;for(const [g,k,l,u,min,max,step,d] of specs){state[k]=d;const noiseGroup=g==='Shear and related noise',container=$(noiseGroup?'noiseControls':'controls');if(g!==group){container.insertAdjacentHTML('beforeend',`<h3 ${noiseGroup||['Geometry','Medium','Signature'].includes(g)?'':'data-pz'}>${g}</h3>`);group=g}container.insertAdjacentHTML('beforeend',`<div class="control" ${noiseGroup||['H','zs','x','xmax','c','f'].includes(k)?'':'data-pz'}><label for="${k}">${l} ${u?'('+u+')':''}<input type="number" id="${k}" min="${min}" max="${max}" step="${step}" value="${controlValue(k)}"></label><input type="range" aria-label="${l}" id="${k}r" min="${min}" max="${max}" step="${step}" value="${controlValue(k)}"></div>`);for(const id of [k,k+'r'])$(id).addEventListener('input',()=>{let v=parseFloat($(id).value);if(!Number.isFinite(v))return;v=Math.max(min,Math.min(max,v));setStateValue(k,v);syncControl(k);schedule()});$(k).addEventListener('change',()=>{syncControl(k)})}
+const arrivalGroups=['DA','WBM','Upgoing','Downgoing'];
+function arrivalColor(j){return colors[j<2?j:2+j%2]}
+const legend=$('legend');arrivalGroups.forEach((n,i)=>legend.insertAdjacentHTML('beforeend',`<span><i style="background:${colors[i]}"></i>${n}</span>`));
+function reflectorDepths(){
+ const {H,h,h2,h3}=state;
+ return [H+h,H+h+h2,H+h+h2+h3];
+}
+function horizontalSlowness(segs,x){const vmax=Math.max(...segs.map(s=>s.v));let lo=0,hi=(1-1e-12)/vmax;for(let i=0;i<65;i++){const p=(lo+hi)/2;const sum=segs.reduce((a,s)=>{let q=p*s.v;return a+Math.abs(s.to-s.z)*q/Math.sqrt(1-q*q)},0);if(sum>x)hi=p;else lo=p}return x===0?0:(lo+hi)/2;}
+function rays(x){
+ x=Math.abs(x);
+ const {H,zs,c,vp,rho,rhos,rb,rr,rr2,rr3}=state;
+ const direct=[{z:zs,to:H,v:c}],bounce=[{z:H,to:0,v:c},{z:0,to:H,v:c}];
+ const layers=[direct,[...direct,...bounce]];
+ const transmission=4*rho*c*rhos*vp/(rho*c+rhos*vp)**2;
+ const amplitudes=[1,-rb],reflectivities=[rr,rr2,rr3];
+ let through=transmission;
+ reflectorDepths().forEach((depth,i)=>{
+  const primary=[...direct,{z:H,to:depth,v:vp},{z:depth,to:H,v:vp}];
+  layers.push(primary,[...primary,...bounce]);
+  const reflection=through*reflectivities[i];
+  amplitudes.push(reflection,-reflection);
+  through*=1-reflectivities[i]**2;
+ });
+ const out=layers.map((segs,j)=>{let p=horizontalSlowness(segs,x),t=0,L=0,xx=0,points=[[0,zs]];for(const s of segs){let q=p*s.v,co=Math.sqrt(1-q*q),dz=Math.abs(s.to-s.z);xx+=dz*q/co;L+=dz/co;t+=dz/(s.v*co);points.push([xx,s.to])}return {j,t,L,co:Math.sqrt(1-(p*c)**2),theta:Math.asin(p*c)*180/Math.PI,points,dir:j>=2 && j%2===0?1:-1}});out.forEach((e,j)=>e.amp=amplitudes[j]*out[0].L/e.L);return out}
+function familyIndex(j){return j%2}
+function clippedGainFromTheta(theta){return 1/Math.cos(Math.min(theta,state.amax)*Math.PI/180)}
+function clippedGain(e){return clippedGainFromTheta(e.refTheta)}
+function gain(e,events){return 1/events[familyIndex(e.j)].co}
+// Source signatures; original Gaussian sine retained as an option.
+let wv={kind:'legacy',f1:5,f2:10,f3:45,f4:65,start:8,end:65,duration:1},wvCache=new Map();
+function waveMargin(f){return wv.kind==='ormsby'?1.8:wv.kind==='klauder'?wv.duration:8*2.2/(2*Math.PI*f);}
+function waveBandwidth(f){return wv.kind==='ormsby'?wv.f4:wv.kind==='klauder'?wv.end:f*2;}
+function sampleDt(){return +$('gr_dt').value/1000}
+function aaWeight(hz){if(!$('aa').checked)return 1;const ny=.5/sampleDt();return hz<=.8*ny?1:hz>=ny?0:.5*(1+Math.cos(Math.PI*(hz-.8*ny)/(.2*ny)));}
+function wave(t,f,phase=0){
+ if(wv.kind==='legacy'&&!$('aa').checked){let a=2*Math.PI*f*t;return Math.sin(a+phase)*Math.exp(-.5*(a/2.2)**2)}
+ const dt=.0005,N=8192,mid=N/2; if(Math.abs(t)>waveMargin(f))return 0;
+ const key=[wv.kind,f,sampleDt(),$('aa').checked].join();
+ if(!wvCache.has(key)){
+  let r=new Float64Array(N),im=new Float64Array(N),q=new Float64Array(N),qi=new Float64Array(N);
+  if(wv.kind==='legacy'){for(let j=0;j<N;j++){const a=2*Math.PI*f*(j-mid)*dt;r[j]=Math.sin(a)*Math.exp(-.5*(a/2.2)**2);}sgFFT(r,im);}
+  else if(wv.kind==='klauder'){
+   for(let j=0;j<N;j++){const u=(j-mid)*dt,L=wv.duration-Math.abs(u),a=Math.PI*(wv.end-wv.start)/wv.duration*u*L;r[j]=L>0?L/wv.duration*(Math.abs(a)<1e-12?1:Math.sin(a)/a)*Math.cos(Math.PI*(wv.start+wv.end)*u):0;}
+   sgFFT(r,im);
+  }else{
+   for(let k=0;k<=N/2;k++){let hz=k/(N*dt),a=wv.kind==='ricker'?(hz/f)**2*Math.exp(-((hz/f)**2)):Math.max(0,Math.min(1,(hz-wv.f1)/(wv.f2-wv.f1),(wv.f4-hz)/(wv.f4-wv.f3)));r[k]=a*(k%2?-1:1);if(k>0&&k<N/2)r[N-k]=r[k];}
+  }
+  for(let k=0;k<N;k++){const a=aaWeight(Math.min(k,N-k)/(N*dt));r[k]*=a;im[k]*=a;}
+  for(let k=1;k<N/2;k++){q[k]=-im[k];qi[k]=r[k];q[N-k]=q[k];qi[N-k]=-qi[k];}
+  sgFFT(r,im,true);sgFFT(q,qi,true);let peak=Math.max(1e-15,...r.map(Math.abs));wvCache.set(key,[r.map(v=>v/peak),q.map(v=>v/peak)]);
+ }
+ const [r,q]=wvCache.get(key),pos=mid+t/dt,j=Math.floor(pos),a=pos-j;if(j<0||j>=N-1)return 0;
+ return (r[j]*(1-a)+r[j+1]*a)*Math.cos(phase)+(q[j]*(1-a)+q[j+1]*a)*Math.sin(phase);
+}
+function syncWavelet(){const kind=$('wv_kind').value;const v={kind};for(const k of ['f1','f2','f3','f4','start','end','duration'])v[k]=+$('wv_'+k).value;$('wv_orm').hidden=kind!=='ormsby';$('wv_kla').hidden=kind!=='klauder';if((kind==='ormsby'&&!(v.f1<v.f2&&v.f2<v.f3&&v.f3<v.f4))||(kind==='klauder'&&!(v.start<v.end&&v.duration>=.1&&v.duration<=1.5))){$('wv_note').textContent='Invalid corners or sweep; retaining last valid wavelet.';return;}wv=v;wvCache.clear();$('wv_note').textContent=kind==='ricker'?'Zero-phase Ricker; wavelet frequency sets peak frequency.':kind==='ormsby'?'Zero-phase trapezoidal spectrum; four corners define bandwidth.':kind==='klauder'?'Zero-phase autocorrelation of a linear sweep.':'Original Gaussian-windowed sine.';gcache=null;schedule();}
+for(const el of document.querySelectorAll('#waveletControls input,#waveletControls select'))el.addEventListener('change',syncWavelet);
+
+function convertedSV(x,h,sLegs=1){
+ const {H,zs,c,vp,sv}=state;
+ const legs=[{z:zs,to:H,v:c},{z:H,to:H+h,v:vp},{z:0,to:h*sLegs,v:sv}];
+ const p=horizontalSlowness(legs,Math.abs(x));
+ let time=0,length=0;
+ for(const leg of legs){
+  const distance=Math.abs(leg.to-leg.z)/Math.sqrt(1-(p*leg.v)**2);
+  time+=distance/leg.v;length+=distance;
+ }
+ const incidence=Math.asin(p*vp);
+ return {time,weight:Math.sin(2*incidence)*(p*sv)*(H-zs+2*h)/length};
+}
+function noisePackets(x,es){
+ const list=[],f=state.sf,da=es[0],theta=da.theta*Math.PI/180;
+ function add(key,time,weight,freq=f,cycles=2.2,phase=0){
+  if(!state[key]||!weight)return;
+  list.push({key,time,amp:state[key]*weight/100,freq,cycles,phase,margin:8*cycles/(2*Math.PI*freq)});
+ }
+ if(state.bedSV)for(const e of es){
+  const angle=e.theta*Math.PI/180;
+  // Illustrative local SV projection, synchronous with the incident wave.
+  add('bedSV',e.t,e.amp*Math.sin(2*angle)*Math.min(1,state.sv/state.c*Math.sin(angle)),state.f);
+ }
+ const depths=reflectorDepths();
+ for(const [i,key] of ['sa','ps2','ps3'].entries()){
+  if(!state[key])continue;
+  const ps=convertedSV(x,depths[i]-state.H);
+  add(key,ps.time,ps.weight);
+ }
+ if(state.revSV){
+  const multiple=convertedSV(x,state.h,3);
+  add('revSV',multiple.time,-.5*multiple.weight);
+ }
+ if(state.scatSV||state.shTilt){
+  const ps=convertedSV(x,state.h);
+  if(state.scatSV)for(let i=1;i<=5;i++){
+   const delay=(.06*i+.018*Math.sin(x/900+i));
+   add('scatSV',ps.time+delay,.4*Math.exp(-i/3)*Math.sin(i*2.3+x/610),f*(.7+.08*i),3,i);
+  }
+  add('shTilt',ps.time+.045,.35*Math.sin(theta)*Math.sin(x/1300+.8),f*.9);
+ }
+ if(state.scholte)for(const band of [.75,1,1.25]){
+  const velocity=Math.min(state.c,state.sv)*(.85-.09*(band-1));
+  add('scholte',(state.H-state.zs)/state.c+Math.abs(x)/velocity,.32/(1+Math.abs(x)/4500),f*.6*band,5);
+ }
+ if(state.ring)for(let i=1;i<=4;i++)add('ring',da.t+i/(f*.8),.45*Math.exp(-i*.55),f*.8,3);
+ return list;
+}
+function prepare(x,withNoise=false){let es=rays(x);const noise=withNoise?noisePackets(x,es):[];es.forEach(e=>{const ref=es[familyIndex(e.j)];e.refTheta=ref.theta;e.refCo=ref.co;e.g=gain(e,es);e.gc=clippedGain(e)});return {es,x,clipDA:clippedGainFromTheta(es[0].theta),clipWB:clippedGainFromTheta(es[1].theta),noise,noiseEnd:noise.reduce((t,e)=>Math.max(t,e.time+e.margin+state.shift/1000),0),sg:gain(es[0],es)}}
+function sample(m,t,displayF=state.f,displaySF=state.sf){let P=0,Z=0,O=0,C=0,ZclipEvent=0,Ut=0,Dt=0,Cu=0,Cd=0;const ph=state.phase*Math.PI/180,shift=state.shift/1000;for(const e of m.es){let a=e.amp*wave(t-e.t,displayF),z=state.zg*e.dir*e.refCo*e.amp*wave(t-e.t-shift,displayF,ph);P+=a;Z+=z;ZclipEvent+=z*e.gc;O+=z*e.g;let zc=z*e.g*state.cal;C+=zc;if(e.dir===1){Ut+=a;Cu+=zc}else{Dt+=a;Cd+=zc}}
+let sn=0;
+const parts={};
+for(const event of m.noise){
+ const q=t-shift-event.time;
+ if(Math.abs(q)>event.margin)continue;
+ const a=2*Math.PI*event.freq*q;
+ const v=state.zg*event.amp*Math.sin(a+ph+event.phase)*Math.exp(-.5*(a/event.cycles)**2);
+ parts[event.key]=(parts[event.key]||0)+v;sn+=v;
+}
+const Zclean=Z;let sc=sn*Math.pow(10,-state.att/20)*m.sg*state.cal;Z+=sn;O+=sn*m.sg;C+=sc;ZclipEvent+=sn*m.clipDA;return {P,Z,Zclean,O,C,ZclipDA:Z*m.clipDA,ZclipEvent,U:(P+C)/2,D:(P-C)/2,Ut,Dt,S:sc/2,Sn:sn,...parts,leak:(Dt+Cd)/2}}
+const chartFont=getComputedStyle(document.body).getPropertyValue('--typeface').trim() || 'Arial Narrow, Arial, sans-serif';
+function context(id){let el=$(id),r=el.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);el.width=Math.max(1,Math.round(r.width*d));el.height=Math.round(r.height*d);let ctx=el.getContext('2d');ctx.scale(d,d);ctx.clearRect(0,0,r.width,r.height);ctx.font='11px '+chartFont;return {ctx,w:r.width,h:r.height,d}}
+function line(ctx,x,y,X,Y,c='#d8e2e8'){ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}
+function geometry(m){let {ctx,w,h}=context('rays'),left=44,right=w-25,top=30,bottom=h-24,depths=reflectorDepths(),dep=depths[2],maxx=Math.max(Math.abs(m.x),100);const X=x=>m.x<0?right-x/maxx*(right-left):left+x/maxx*(right-left),Y=z=>top+z/dep*(bottom-top);ctx.fillStyle='#e8f3f9';ctx.fillRect(left,top,right-left,Y(state.H)-top);ctx.fillStyle='#eee7d9';ctx.fillRect(left,Y(state.H),right-left,bottom-Y(state.H));for(const [z,l] of [[0,'Sea surface'],[state.H,'Seabed'],...depths.map((z,i)=>[z,'R'+(i+1)])]){line(ctx,left,Y(z),right,Y(z),'#8299a6');ctx.fillStyle='#526b7d';ctx.fillText(l,left+4,Y(z)-5)}for(const e of m.es){ctx.strokeStyle=arrivalColor(e.j);ctx.lineWidth=2;ctx.setLineDash(e.j>=3 && e.dir<0?[6,3]:[]);ctx.beginPath();e.points.forEach(([x,z],i)=>i?ctx.lineTo(X(x),Y(z)):ctx.moveTo(X(x),Y(z)));ctx.stroke()}ctx.setLineDash([]);ctx.fillStyle='#c18828';ctx.beginPath();ctx.arc(X(0),Y(state.zs),4,0,Math.PI*2);ctx.fill();ctx.fillRect(X(Math.abs(m.x))-6,Y(state.H)-4,12,8);ctx.fillStyle='#173047';ctx.textAlign='right';ctx.fillText('OBN',Math.max(left+22,Math.min(right,X(Math.abs(m.x))+12)),Y(state.H)+16);ctx.textAlign='left';ctx.fillText((m.x/1000).toFixed(2)+' km offset',left,bottom+19)}
+// Reconstruct the shared acquisition-grid trace samples with an eight-lobe Lanczos window.
+function selectedTraceSamples(model,start,end,count,keys){
+ const dt=sampleDt(),radius=8,first=Math.floor(start/dt)-radius;
+ const last=Math.ceil(end/dt)+radius;
+ const samples=Array.from({length:last-first+1},(_,j)=>sample(model,(first+j)*dt));
+ return Array.from({length:count},(_,i)=>{
+  const pos=(start+(end-start)*i/(count-1))/dt-first,nearest=Math.round(pos);
+  if(Math.abs(pos-nearest)<1e-9)return samples[nearest];
+  const base=Math.floor(pos),out=Object.fromEntries(keys.map(k=>[k,0]));
+  let sum=0;
+  for(let j=base-radius+1;j<=base+radius;j++){
+   const a=Math.PI*(pos-j),weight=radius*Math.sin(a)*Math.sin(a/radius)/(a*a);
+   sum+=weight;
+   for(const k of keys)out[k]+=weight*samples[j][k];
+  }
+  for(const k of keys)out[k]/=sum;
+  return out;
+ });
+}
+function traceplot(m){
+ const {ctx,w,h}=context('traces'),left=w<450?105:158,right=w-16,top=126,bottom=h-36,keys=['P','Z','O','U','D'],labels=['Hydrophone pressure (P)','Raw Z','Obliquity-corrected Z','Upgoing pressure','Downgoing pressure'],cs=['#267caa','#ba7629','#7954ad','#008b79','#385c8a'];
+ const focus=$('traceWindow').value,style=$('traceStyle').value;
+ const arrivals=m.es.map(e=>e.t);
+ for(const event of m.noise)arrivals.push(event.time-event.margin,m.noiseEnd);
+ const start=Math.max(0,(focus==='all'?Math.min(...arrivals):m.es[Number(focus)].t)-.2);
+ const end=focus==='all'?Math.max(...arrivals)+ .2:start+.4;
+ const span=end-start,width=right-left;
+ const N=style==='color'?Math.max(2,Math.ceil(width)):Math.max(1200,Math.ceil(width*2),Math.ceil(span*Math.max(waveBandwidth(state.f),state.sf)*32));
+ const data=selectedTraceSamples(m,start,end,N,keys);
+ const peak=data.reduce((a,v)=>Math.max(a,...keys.map(k=>Math.abs(v[k]))),1e-12),dy=(bottom-top)/keys.length;
+ const X=t=>left+(t-start)/span*width,display=v=>{let q=v/peak;return $('boost').checked?Math.asinh(6*q)/Math.asinh(6):q};
+ for(let i=0;i<=5;i++){let t=start+span*i/5,x=X(t);line(ctx,x,top,x,bottom);ctx.fillStyle='#60768a';ctx.textAlign='center';ctx.fillText(t.toFixed(3),x,bottom+16)}ctx.fillText('Time since shot (s)',(left+right)/2,h-3);
+ const sorted=[...m.es].sort((a,b)=>a.t-b.t),titles=names;
+ for(const e of sorted){if(e.t<start||e.t>end)continue;const x=X(e.t),ly=13+e.j*14;ctx.setLineDash([3,4]);line(ctx,x,top,x,bottom,arrivalColor(e.j));ctx.setLineDash([]);ctx.font='bold 11px '+chartFont;ctx.textAlign='center';const half=ctx.measureText(titles[e.j]).width/2,lx=Math.max(left+half,Math.min(right-half,x));line(ctx,x,top,x,ly+4,arrivalColor(e.j));if(lx!==x)line(ctx,x,ly+4,lx,ly+4,arrivalColor(e.j));ctx.fillStyle=arrivalColor(e.j);ctx.fillText(titles[e.j],lx,ly);ctx.font='11px '+chartFont}
+ keys.forEach((k,j)=>{const y=top+(j+.5)*dy,sc=dy*.46;line(ctx,left,y,right,y);ctx.textAlign='left';ctx.fillStyle=cs[j];ctx.fillText(labels[j],3,y+4);if(style==='color'){
+   const pixels=Math.max(1,Math.ceil(width)),band=dy*.58;
+   for(let col=0;col<pixels;col++){
+    const v=display(data[Math.round(col*(N-1)/Math.max(1,pixels-1))][k]);
+    const rgb=v>=0?[23,76,131]:[180,75,42];
+    ctx.fillStyle='rgb('+rgb.map(c=>Math.round(255+(c-255)*Math.abs(v))).join(',')+')';
+    ctx.fillRect(left+col,y-band/2,1,band);
+   }
+   return;
+  }
+  const sign=style==='negative'?-1:1;
+  ctx.beginPath();ctx.moveTo(left,y);
+  let prev=0;
+  data.forEach((v,i)=>{
+   const amp=display(v[k]),step=width/(N-1),x=left+i*step;
+   if(i>0 && prev*amp<0)ctx.lineTo(x-step*amp/(amp-prev),y);
+   ctx.lineTo(x,y-sign*Math.max(0,sign*amp)*sc);
+   prev=amp;
+  });
+  ctx.lineTo(right,y);ctx.closePath();ctx.fillStyle=cs[j]+'88';ctx.fill();
+  ctx.beginPath();data.forEach((v,i)=>{const x=left+i/(N-1)*(right-left),Y=y-display(v[k])*sc;i?ctx.lineTo(x,Y):ctx.moveTo(x,Y)});ctx.strokeStyle=cs[j];ctx.lineWidth=1.5;ctx.stroke()});
+ const gap=Math.min(...sorted.slice(1).map((e,i)=>e.t-sorted[i].t));$('overlap').textContent=gap<2/state.f?'Some arrivals physically overlap at this offset. Choose clear offset to separate them without changing the travel-time model.':'';return data;
+}
+$('resolve').onclick=()=>{let best=0,score=-1;for(let i=0;i<=Math.min(200,Math.round(state.xmax*10));i++){let a=rays(i*100).map(e=>e.t).sort((a,b)=>a-b),gap=Math.min(...a.slice(1).map((t,j)=>t-a[j]));if(gap>score){score=gap;best=i/10}}state.x=state.x<0?-best:best;syncControl('x');schedule()};
+let gcache=null,gview=null,gdrag=null,gframe=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shotSpacingInput=$('shotSpacing');
+const defaultShotSpacing=shotSpacingInput.value;
+shotSpacingInput.addEventListener('change',redrawGather);
+$('gcontrast').addEventListener('change',redrawGather);
+let daTabActive=false,noiseTabActive=false;
+const workspaceTabs=['generalTab','obliqueTab','noiseTab','sensorTab'];
+function selectWorkspaceTab(id){
+ if(id==='sensorTab'){$('gr_soundSpeed').value=$('gr_soundSpeed_range').value=state.c;}daTabActive=id==='obliqueTab';noiseTabActive=id==='noiseTab';
+ for(const tab of workspaceTabs){
+  $(tab).setAttribute('aria-selected',String(id===tab));
+  $(tab).tabIndex=id===tab?0:-1;
+ }
+ $('explorer').dataset.view=id==='sensorTab'?'sensor':daTabActive?'obliquity':noiseTabActive?'noise':'pz';
+ $('workspacePanel').setAttribute('aria-labelledby',id);
+ $('gatherHeading').textContent=daTabActive?'Direct-arrival gather':noiseTabActive?'Noise gather':'Common-receiver gather';
+ $('daChannel').hidden=!daTabActive;
+ $('noiseChannel').hidden=!noiseTabActive;
+ $('daMaxControl').hidden=!daTabActive;
+ $('gmode').hidden=id!=='generalTab';
+ $('daDetails').hidden=!daTabActive;
+ gview=null;gdrag=null;schedule();
+}
+workspaceTabs.forEach((id,index)=>{
+ $(id).onclick=()=>selectWorkspaceTab(id);
+ $(id).onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  const count=workspaceTabs.length;
+  const next=e.key==='Home'?0:e.key==='End'?count-1:(index+(e.key==='ArrowLeft'?-1:1)+count)%count;
+  selectWorkspaceTab(workspaceTabs[next]);$(workspaceTabs[next]).focus();
+ };
+});
+$('noiseChannel').onchange=redrawGather;
+$('daChannel').onchange=redrawGather;
+for(const id of ['daStyle','daFullTime'])$(id).onchange=()=>daCorrectionPanel(prepare(state.x*1000).es[0]);
+function gridSampler(fn){const dt=sampleDt();let last=-Infinity,a=0,b=0;return t=>{const u=t/dt,j=Math.floor(u),q=u-j;if(j!==last){if(j===last+1){a=b;b=fn((j+1)*dt);}else{a=fn(j*dt);b=fn((j+1)*dt);}last=j;}return a*(1-q)+b*q;};}
+function daGatherColumn(field,start,rows,event,t0,dt,channel){
+ const factor=channel==='target'?1:channel==='raw'?event.co:event.co*clippedGainFromTheta(event.theta);
+ const margin=waveMargin(state.f);
+ const lo=Math.max(0,Math.ceil((event.t-margin-t0)/dt));
+ const hi=Math.min(rows-1,Math.floor((event.t+margin-t0)/dt));
+ const at=gridSampler(t=>-event.amp*factor*wave(t-event.t,state.f));for(let j=lo;j<=hi;j++)field[start+j]=at(t0+j*dt);
+}
+function gatherColumn(field,start,rows,m,t0,dt,channel){
+ // Limit evaluation to the modeled source and noise support windows.
+ const margin=waveMargin(state.f),shift=state.shift/1000;
+ const windows=m.es.map(e=>[e.t+Math.min(0,shift)-margin,e.t+Math.max(0,shift)+margin]);
+ for(const e of m.noise)windows.push([e.time+shift-e.margin,e.time+shift+e.margin]);
+ windows.sort((a,b)=>a[0]-b[0]);
+ const at=gridSampler(t=>sample(m,t)[channel]??0);let written=-1;
+ for(const [lo,hi] of windows){
+  const first=Math.max(0,written+1,Math.ceil((lo-t0)/dt));
+  const last=Math.min(rows-1,Math.floor((hi-t0)/dt));
+  for(let j=first;j<=last;j++) field[start+j]=at(t0+j*dt);
+  written=Math.max(written,last);
+ }
+}
+function gather(){
+ const dx=Number(shotSpacingInput.value)/1000;
+ const shotsPerSide=Math.floor(state.xmax/dx+1e-10);
+ const xmax=shotsPerSide*dx,total=2*shotsPerSide+1;
+ const {ctx,w,h,d}=context('gather'),left=58,right=w-22,top=28,bottom=h-46,pw=Math.max(1,Math.round(right-left)),ph=Math.max(1,Math.round(bottom-top)),k=$(daTabActive?'daChannel':noiseTabActive?'noiseChannel':'gmode').value,mode=$('gdisplay').value,displayGain=+$('ggain').value;
+ const sig=JSON.stringify([daTabActive,noiseTabActive,xmax,Object.entries(state).filter(([key])=>key!=='x')]);
+ if(!gcache||gcache.sig!==sig){const edge=prepare(xmax*1000,noiseTabActive),T=(daTabActive?edge.es[0].t:Math.max(...edge.es.map(e=>e.t),edge.noiseEnd))+Math.max(.8,waveMargin(state.f));gcache={sig,T,fields:{}};}
+ const T=gcache.T;
+ if(!gview||gview.xmax!==xmax||gview.T!==T)gview={xmax,T,x0:-xmax,x1:xmax,t0:0,t1:T};
+ const {x0,x1,t0,t1}=gview, X=x=>left+(x-x0)/(x1-x0)*pw,Y=t=>top+(t-t0)/(t1-t0)*ph;
+ // Keep receiver offsets fixed as the view pans or zooms.
+ const wig=mode==='wiggle'||mode==='wiggleNeg';
+ const first=clamp(Math.floor((x0+xmax)/dx),0,total-2);
+ const end=clamp(Math.ceil((x1+xmax)/dx),first+1,total-1);
+ const nx=end-first+1, offset=i=>(first+i-shotsPerSide)*dx;
+ const ny=wig?Math.min(12000,Math.max(ph*2,Math.ceil((t1-t0)*Math.max(waveBandwidth(state.f),state.sf)*12))):Math.max(2,Math.round(ph*Math.max(d,2)));
+ const columns=wig?nx:Math.max(2,Math.round(pw*d));
+ const key=JSON.stringify([k,total,x0,x1,t0,t1,wig,ny]);
+ let f=gcache.fields[key];
+ if(!f){
+  const a=new Float32Array(nx*ny);
+  for(let col=0;col<nx;col++){
+   const model=prepare(offset(col)*1000,noiseTabActive);
+   if(daTabActive) daGatherColumn(a,col*ny,ny,model.es[0],t0,(t1-t0)/(ny-1),k);
+   else gatherColumn(a,col*ny,ny,model,t0,(t1-t0)/(ny-1),k);
+  }
+  f={a};gcache.fields={[key]:f};
+ }
+ const scale=displayGain;
+ const enhanced=$('gcontrast').checked;
+ $('gcontrast').disabled=wig;
+ const tone=v=>enhanced?Math.sign(v)*Math.sqrt(Math.min(1,Math.abs(v))):clamp(v,-1,1);
+ function value(x,y){let a=clamp(x,0,nx-1),b=clamp(y,0,ny-1),i=Math.min(nx-2,Math.floor(a)),j=Math.min(ny-2,Math.floor(b)),u=a-i,v=b-j;return (1-u)*((1-v)*f.a[i*ny+j]+v*f.a[i*ny+j+1])+u*((1-v)*f.a[(i+1)*ny+j]+v*f.a[(i+1)*ny+j+1]);}
+ ctx.fillStyle='#fff';ctx.fillRect(left,top,pw,ph);ctx.save();ctx.beginPath();ctx.rect(left,top,pw,ph);ctx.clip();
+ if(mode==='wiggle'||mode==='wiggleNeg'){
+  const spacing=pw*dx/(x1-x0);for(let i=0;i<nx;i++){const xx=X(offset(i)),fx=i,N=Math.max(ph*2,Math.min(ny,5000));const vals=Array.from({length:N},(_,j)=>clamp(value(fx,j/(N-1)*(ny-1))*scale,-2,2)*Math.min(spacing*.7,60));ctx.beginPath();ctx.moveTo(xx,top);vals.forEach((v,j)=>ctx.lineTo(xx+(mode==='wiggleNeg'?Math.min(0,v):Math.max(0,v)),top+j/(N-1)*ph));ctx.lineTo(xx,bottom);ctx.closePath();ctx.fillStyle='#253747';ctx.fill();ctx.beginPath();vals.forEach((v,j)=>{const y=top+j/(N-1)*ph;j?ctx.lineTo(xx+v,y):ctx.moveTo(xx+v,y)});ctx.strokeStyle='#243746';ctx.lineWidth=.7;ctx.stroke();}
+ }else{
+  const off=document.createElement('canvas');off.width=columns;off.height=ny;const oc=off.getContext('2d'),im=oc.createImageData(off.width,ny);
+  for(let x=0;x<off.width;x++){
+   const pos=clamp((x0-offset(0)+(x1-x0)*x/(columns-1))/dx,0,nx-1);
+   const leftCol=Math.floor(pos),rightCol=Math.min(nx-1,leftCol+1),u=pos-leftCol;
+   for(let y=0;y<ny;y++){
+    const amplitude=(1-u)*f.a[leftCol*ny+y]+u*f.a[rightCol*ny+y];
+    const v=tone(amplitude*scale),a=Math.abs(v),i=(y*off.width+x)*4;if(mode==='gray'){const g=Math.round(128-127*v);im.data[i]=im.data[i+1]=im.data[i+2]=g;}else{const c=v>=0?[23,76,131]:[180,75,42];for(let j=0;j<3;j++)im.data[i+j]=Math.round(255+(c[j]-255)*a);}im.data[i+3]=255;}}oc.putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,left,top,pw,ph);
+ }
+ ctx.restore();ctx.strokeStyle='#a7b9c6';ctx.strokeRect(left,top,pw,ph);ctx.font='11px '+chartFont;ctx.fillStyle='#526b7d';ctx.textAlign='right';for(let i=0;i<=6;i++){let y=top+i/6*ph;line(ctx,left-4,y,left,y,'#8299a6');ctx.fillText((t0+i/6*(t1-t0)).toFixed(2),left-7,y+4);}ctx.textAlign='center';for(let i=0;i<=6;i++){let x=left+i/6*pw;line(ctx,x,bottom,x,bottom+4,'#8299a6');ctx.fillText((x0+i/6*(x1-x0)).toFixed(2),x,bottom+17);}ctx.fillText('Signed offset (km)',(left+right)/2,h-5);ctx.save();ctx.translate(13,(top+bottom)/2);ctx.rotate(-Math.PI/2);ctx.fillText('Time (s)',0,0);ctx.restore();
+ if(x0<0&&x1>0){ctx.setLineDash([3,5]);line(ctx,X(0),top,X(0),bottom,'rgba(98,116,128,.35)');ctx.setLineDash([]);}if(state.x>=x0&&state.x<=x1){let xx=X(state.x);ctx.setLineDash([5,4]);line(ctx,xx,top,xx,bottom,'rgba(22,140,120,.48)');ctx.setLineDash([]);ctx.fillStyle='#087a68';ctx.fillText('Selected '+state.x.toFixed(1)+' km',clamp(xx,left+55,right-55),top-9);}
+ $('ggainlabel').textContent=displayGain.toFixed(2)+'×';$('gxzoom').value=2*xmax/(x1-x0);$('gtzoom').value=T/(t1-t0);$('gxlabel').textContent=(2*xmax/(x1-x0)).toFixed(2)+'×';$('gtlabel').textContent=(T/(t1-t0)).toFixed(2)+'×';$('gbar').style.background=mode==='gray'?'linear-gradient(90deg,#fff,#808080,#010101)':mode==='wiggleNeg'?'linear-gradient(90deg,#253747 50%,#fff 50%)':mode==='wiggle'?'linear-gradient(90deg,#fff 50%,#253747 50%)':'linear-gradient(90deg,#b44b2a,#fff,#174c83)';$('ginfo').textContent=mode==='wiggleNeg'?'Negative lobes filled':mode==='wiggle'?'Positive lobes filled':'Amplitude clip ±'+(1/scale).toPrecision(3)+(enhanced?' · square-root contrast':' · linear contrast');
+ gframe={left,top,pw,ph,X,Y};
+}
+function gwindow(center,width,lo,hi){width=clamp(width,(hi-lo)/10,hi-lo);let start=clamp(center-width/2,lo,hi-width);return [start,start+width];}
+let gatherRAF=0;function redrawGather(){if(!gatherRAF)gatherRAF=requestAnimationFrame(()=>{gatherRAF=0;gather()})}
+const displayTrigger=$('display-trigger'),displayOptions=$('display-options'),displaySelect=$('gdisplay');
+function syncDisplayMenu(){displayTrigger.textContent=displaySelect.options[displaySelect.selectedIndex].text;for(const b of displayOptions.querySelectorAll('button'))b.setAttribute('aria-current',String(b.dataset.display===displaySelect.value));}
+function closeDisplayMenu(){displayOptions.hidden=true;displayTrigger.setAttribute('aria-expanded','false')}
+displayTrigger.onclick=()=>{if(!displayOptions.hidden){closeDisplayMenu();return}displayOptions.hidden=false;displayTrigger.setAttribute('aria-expanded','true');displayOptions.querySelector('[aria-current=true]').focus()};
+for(const b of displayOptions.querySelectorAll('button'))b.onclick=()=>{displaySelect.value=b.dataset.display;syncDisplayMenu();closeDisplayMenu();displayTrigger.focus();redrawGather()};
+$('display-menu').addEventListener('keydown',e=>{if(e.key==='Escape'){closeDisplayMenu();displayTrigger.focus()}else if(!displayOptions.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const buttons=[...displayOptions.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);buttons[(i+(e.key==='ArrowDown'?1:buttons.length-1)+buttons.length)%buttons.length].focus()}});
+document.addEventListener('pointerdown',e=>{if(!$('display-menu').contains(e.target))closeDisplayMenu()});
+$('gdisplay').onchange=()=>{syncDisplayMenu();redrawGather()};syncDisplayMenu();$('ggain').oninput=redrawGather;
+$('gxzoom').oninput=()=>{if(!gview)return;[gview.x0,gview.x1]=gwindow(state.x,2*gview.xmax/+$('gxzoom').value,-gview.xmax,gview.xmax);redrawGather()};
+$('gtzoom').oninput=()=>{if(!gview)return;[gview.t0,gview.t1]=gwindow((gview.t0+gview.t1)/2,gview.T/+$('gtzoom').value,0,gview.T);redrawGather()};
+$('greset').onclick=()=>{gview=null;redrawGather()};
+$('gather').addEventListener('pointerdown',e=>{if(!gframe)return;const r=$('gather').getBoundingClientRect();gdrag={x:e.clientX-r.left,y:e.clientY-r.top};$('gather').setPointerCapture(e.pointerId)});
+$('gather').addEventListener('pointerup',e=>{if(!gdrag||!gframe)return;const r=$('gather').getBoundingClientRect(),{left,top,pw,ph}=gframe,fx=x=>clamp((x-left)/pw,0,1),fy=y=>clamp((y-top)/ph,0,1),x=e.clientX-r.left,y=e.clientY-r.top;const a=fx(gdrag.x),b=fx(x),c=fy(gdrag.y),d=fy(y);if(Math.abs(x-gdrag.x)>10&&Math.abs(y-gdrag.y)>10){const xx=gview.x0+(a+b)/2*(gview.x1-gview.x0),tt=gview.t0+(c+d)/2*(gview.t1-gview.t0);[gview.x0,gview.x1]=gwindow(xx,Math.abs(a-b)*(gview.x1-gview.x0),-gview.xmax,gview.xmax);[gview.t0,gview.t1]=gwindow(tt,Math.abs(c-d)*(gview.t1-gview.t0),0,gview.T);redrawGather()}else{state.x=Math.round((gview.x0+b*(gview.x1-gview.x0))*10)/10;syncControl('x');schedule()}gdrag=null});
+$('gather').addEventListener('pointercancel',()=>gdrag=null);
+$('gather').addEventListener('wheel',e=>{if(!gview||!gframe)return;e.preventDefault();const r=$('gather').getBoundingClientRect(),a=clamp((e.clientX-r.left-gframe.left)/gframe.pw,0,1),b=clamp((e.clientY-r.top-gframe.top)/gframe.ph,0,1),f=e.deltaY>0?1.2:1/1.2,dx=gview.x1-gview.x0,dt=gview.t1-gview.t0;const wx=clamp(dx*f,2*gview.xmax/10,2*gview.xmax),wt=clamp(dt*f,gview.T/10,gview.T);[gview.x0,gview.x1]=gwindow(gview.x0+a*dx+(.5-a)*wx,wx,-gview.xmax,gview.xmax);[gview.t0,gview.t1]=gwindow(gview.t0+b*dt+(.5-b)*wt,wt,0,gview.T);redrawGather()},{passive:false});
+function anglePanel(m){
+ const H=state.H,zs=state.zs,x=Math.abs(m.x),deg=180/Math.PI;
+ for(const [j,id] of [[0,'angleDA'],[1,'angleWB']]){
+  const e=m.es[j],{ctx,w,h}=context(id),margin=32,top=28,scale=Math.min((w-2*margin)/Math.max(x, H*.15),(h-65)/H),width=x*scale,left=(w-width)/2,Y=z=>top+z*scale,X=v=>left+v*scale,base=Y(H),color=colors[j];
+  ctx.fillStyle='#e8f3f9';ctx.fillRect(12,top,w-24,base-top);ctx.fillStyle='#eee7d9';ctx.fillRect(12,base,w-24,22);line(ctx,12,top,w-12,top,'#8299a6');line(ctx,12,base,w-12,base,'#8299a6');
+  ctx.fillStyle='#526b7d';ctx.textAlign='left';ctx.fillText('Sea surface',12,top-7);ctx.fillText('Seabed',12,base+15);
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();e.points.forEach(([xx,z],i)=>i?ctx.lineTo(X(xx),Y(z)):ctx.moveTo(X(xx),Y(z)));ctx.stroke();
+  const a=e.theta/deg,r=Math.min(25,Math.max(9,(base-top)*.24)),sx=X(0),sy=Y(zs),rx=X(x),ry=base;
+  ctx.setLineDash([3,3]);line(ctx,sx,sy,sx,Math.min(base,sy+r+12),'#8299a6');line(ctx,rx,ry,rx,Math.max(top,ry-r-12),'#8299a6');ctx.setLineDash([]);
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,r,Math.PI/2-a,Math.PI/2);ctx.stroke();ctx.beginPath();ctx.arc(rx,ry,r,-Math.PI/2-a,-Math.PI/2);ctx.stroke();
+  ctx.fillStyle='#c18828';ctx.beginPath();ctx.arc(sx,sy,4,0,Math.PI*2);ctx.fill();ctx.fillRect(rx-5,ry-4,10,8);ctx.fillStyle='#173047';ctx.textAlign='center';ctx.fillText('Source',sx,Math.max(12,sy-8));ctx.fillText('OBN',rx,ry+29);
+  $(id+'values').innerHTML=`<span>Takeoff / incidence<strong style="color:${color}">${e.theta.toFixed(2)}°</strong></span><span>Ideal gain<strong>${(1/e.co).toFixed(3)}×</strong></span><span>Applied gain<strong>${e.g.toFixed(3)}×</strong></span><span>Clipped gain<strong>${e.gc.toFixed(3)}×</strong></span>`;
+ }
+ const {ctx,w,h}=context('angleCurve'),l=43,r=w-20,t=16,b=h-38,limit=Math.max(state.xmax,x/1000),X=v=>l+v/limit*(r-l),Y=v=>b-v/90*(b-t);ctx.fillStyle='#526b7d';ctx.textAlign='right';for(let a=0;a<=90;a+=15){line(ctx,l,Y(a),r,Y(a));ctx.fillText(a+'°',l-5,Y(a)+4)}ctx.textAlign='center';for(let i=0;i<=5;i++){let v=limit*i/5;line(ctx,X(v),t,X(v),b);ctx.fillText(v.toFixed(1),X(v),b+16)}ctx.fillText('Absolute offset (km)',(l+r)/2,h-3);
+ for(const [j,d] of [[0,H-zs],[1,3*H-zs]]){ctx.strokeStyle=colors[j];ctx.lineWidth=2.5;ctx.beginPath();for(let i=0;i<=300;i++){let v=limit*i/300,a=Math.atan2(v*1000,d)*deg;i?ctx.lineTo(X(v),Y(a)):ctx.moveTo(X(v),Y(a))}ctx.stroke();ctx.fillStyle=colors[j];ctx.beginPath();ctx.arc(X(x/1000),Y(m.es[j].theta),4,0,Math.PI*2);ctx.fill()}ctx.setLineDash([4,4]);line(ctx,X(x/1000),t,X(x/1000),b,'#60768a');ctx.setLineDash([]);
+}
+$('daMax').addEventListener('input',()=>{
+ state.amax=Number($('daMax').value);
+ syncControl('amax');
+ schedule();
+});
+function daCorrectionPanel(da){
+ const gain=clippedGainFromTheta(da.theta);
+ $('daMax').value=state.amax;
+ $('daMaxValue').textContent=state.amax+'°';
+ const {ctx,w,h}=context('daGainCurve');
+ const left=52,right=w-24,top=28,bottom=h-42;
+ const ceiling=clippedGainFromTheta(90);
+ const ymax=Math.max(2,Math.ceil(ceiling));
+ const X=angle=>left+(right-left)*angle/90;
+ const Y=value=>bottom-(bottom-top)*value/ymax;
+ ctx.fillStyle='#526b7d';
+ ctx.textAlign='left';ctx.fillText('Gain (×)',left,14);
+ ctx.textAlign='right';
+ for(let i=0;i<=4;i++){
+  const v=ymax*i/4;
+  line(ctx,left,Y(v),right,Y(v));
+  ctx.fillText(String(+v.toFixed(2)),left-6,Y(v)+4);
+ }
+ ctx.textAlign='center';
+ for(let angle=0;angle<=90;angle+=15)ctx.fillText(angle+'°',X(angle),bottom+16);
+ ctx.fillText('DA takeoff angle from vertical',(left+right)/2,h-6);
+ ctx.setLineDash([4,4]);line(ctx,X(state.amax),top,X(state.amax),bottom,'#ba7629');ctx.setLineDash([]);
+ ctx.strokeStyle='#087a68';ctx.lineWidth=2.5;ctx.beginPath();
+ for(let i=0;i<=360;i++){
+  const angle=i/4,y=Y(clippedGainFromTheta(angle));
+  if(i===0)ctx.moveTo(X(angle),y);else ctx.lineTo(X(angle),y);
+ }
+ ctx.stroke();ctx.fillStyle='#174c83';ctx.beginPath();ctx.arc(X(da.theta),Y(gain),4,0,Math.PI*2);ctx.fill();
+ const plot=context('daEffect'),c=plot.ctx,l=Math.ceil(c.measureText('Obliquity-corrected Z').width)+14,r=plot.w-22,t=18,b=plot.h-44;
+ // Keep 400 ms in the arrival view so frequency changes alter the visible wavelet width.
+ const margin=0.20,row=(b-t)/3;
+ const vertical=state.H-state.zs,detail=!$('daFullTime').checked;
+ const t0=Math.max(0,(detail?da.t:vertical/state.c)-margin);
+ const farOffset=1000*Math.max(Math.abs(state.x),state.xmax);
+ const t1=detail?t0+2*margin:Math.hypot(vertical,farOffset)/state.c+margin;
+ const style=$('daStyle').value;
+ const rows=[['Target −P',1,'#354b5c'],['Raw Z',da.co,'#ba7629'],['Obliquity-corrected Z',da.co*gain,'#087a68']];
+ const n=Math.ceil(Math.max(200,r-l,(t1-t0)*waveBandwidth(state.f)*12));
+ rows.forEach(([label,factor,color],i)=>{
+  const base=t+(i+.5)*row;
+  c.fillStyle=color;c.textAlign='right';c.fillText(label,l-8,base+4);
+  const at=gridSampler(t=>-da.amp*factor*wave(t-da.t,state.f));const amplitude=j=>at(t0+(t1-t0)*j/n);
+  const X=j=>l+(r-l)*j/n;
+  if(style==='color'){
+   for(let j=0;j<n;j++){
+    const v=amplitude(j);
+    c.fillStyle=v>=0?'rgba(23,76,131,'+Math.min(1,v)+')':'rgba(180,75,42,'+Math.min(1,-v)+')';
+    c.fillRect(X(j),base-row*.29,X(j+1)-X(j),row*.58);
+   }
+   return;
+  }
+  line(c,l,base,r,base);
+  const sign=style==='positive'?1:-1;
+  c.fillStyle=color;c.globalAlpha=.65;c.beginPath();c.moveTo(l,base);
+  for(let j=0;j<=n;j++)c.lineTo(X(j),base-sign*Math.max(0,sign*amplitude(j))*row*.47);
+  c.lineTo(r,base);c.closePath();c.fill();c.globalAlpha=1;
+  c.strokeStyle=color;c.lineWidth=1.5;c.beginPath();
+  for(let j=0;j<=n;j++){
+   const y=base-amplitude(j)*row*.47;
+   if(j===0)c.moveTo(l,y);else c.lineTo(X(j),y);
+  }
+  c.stroke();
+ });
+ const arrivalX=l+(r-l)*(da.t-t0)/(t1-t0);
+ c.setLineDash([3,4]);line(c,arrivalX,t,arrivalX,b,'rgba(73,94,108,.45)');c.setLineDash([]);
+ c.fillStyle='#526b7d';c.textAlign='center';
+ for(let i=0;i<=4;i++)c.fillText((t0+i*(t1-t0)/4).toFixed(3),l+(r-l)*i/4,b+16);
+ c.fillText('Time since shot (s)',(l+r)/2,plot.h-6);
+ $('daEffectSummary').textContent='Offset '+state.x.toFixed(1)+' km · DA arrival '+da.t.toFixed(3)+' s. At '+da.theta.toFixed(1)+'° takeoff, the applied gain is '+gain.toFixed(2)+'× (maximum '+ceiling.toFixed(2)+'×). Raw Z reaches '+(100*da.co).toFixed(1)+'% of the target amplitude; obliquity-corrected Z reaches '+(100*da.co*gain).toFixed(1)+'%.';
+}
+function sensorResponse(hz,cfg){
+ const r=hz/cfg.natural,d=1-r*r,b=2*cfg.damping*r,den=d*d+b*b;
+ const gReal=-cfg.sensitivity*r*r*d/den,gImag=cfg.sensitivity*r*r*b/den;
+ const delay=-2*Math.PI*hz*cfg.delay*.001;
+ const re=gReal*Math.cos(delay)-gImag*Math.sin(delay),im=gReal*Math.sin(delay)+gImag*Math.cos(delay);
+ const sh=cfg.hydSens*.001,hd=hz*hz+cfg.hp*cfg.hp;
+ const hr=cfg.hp?sh*hz*hz/hd:sh,hi=cfg.hp?sh*hz*cfg.hp/hd:0;
+ const power=re*re+im*im;
+ let taper=1;
+ if(cfg.band==='taper'){
+  if(hz<cfg.low)taper=(1-Math.cos(Math.PI*clamp((hz-.5*cfg.low)/(.5*cfg.low),0,1)))/2;
+  if(hz>cfg.high)taper=(1+Math.cos(Math.PI*clamp((hz-cfg.high)/(.5*cfg.high),0,1)))/2;
+ }
+ const inv=cfg.K*taper/(power+(cfg.stabilizer*.01*cfg.sensitivity)**2);
+ const pr=re*inv,pi=-im*inv;
+ return {re,im,hr,hi,pr,pi,fr:hr*pr-hi*pi,fi:hr*pi+hi*pr,recovery:power*inv/cfg.K};
+
+}
+function absolutePhase(v){return Number.isFinite(v)?Math.abs(((v+180)%360+360)%360-180):NaN;}
+function absolutePanel(label,lines){return {label,lo:0,hi:180,lines:lines.map(([v,c])=>[Array.from(v,absolutePhase),c]),isPhase:true};}
+function sensorPlot(id,series,panels){
+ const {ctx,w,h}=context(id),left=64,right=w-14,top=19,step=(h-top-32)/panels.length;
+ panels.forEach((p,row)=>{
+  const base=top+row*step,bot=base+step-20;
+  const Y=v=>bot-(v-p.lo)/(p.hi-p.lo)*(bot-base);
+  ctx.fillStyle='#526b7d';ctx.textAlign='right';
+  const phaseStep=(bot-base)>=100?45:90;
+  const ticks=p.isPhase?Array.from({length:Math.floor((p.hi-p.lo)/phaseStep)+1},(_,i)=>p.lo+i*phaseStep):[p.lo,(p.lo+p.hi)/2,p.hi];
+  if(p.isPhase&&ticks[ticks.length-1]!==p.hi&&p.hi-ticks[ticks.length-1]>=phaseStep*.6)ticks.push(p.hi);
+  for(const v of ticks){
+   line(ctx,left,Y(v),right,Y(v),p.isPhase&&v===0?'#8299a6':'#d8e2e8');ctx.fillText(p.isPhase?`${v}°`:String(+v.toPrecision(3)),left-5,Y(v)+3);
+  }
+  ctx.textAlign='left';ctx.fillText(p.label,left,base-4);
+  for(const [values,color] of p.lines){
+   ctx.beginPath();values.forEach((v,i)=>{const x=left+series.x[i]*(right-left);if(!Number.isFinite(v))return;if(i===0||!Number.isFinite(values[i-1]))ctx.moveTo(x,Y(v));else ctx.lineTo(x,Y(v));});
+   ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.stroke();
+  }
+ });
+ ctx.textAlign='center';ctx.fillStyle='#526b7d';for(const [u,label] of series.ticks)ctx.fillText(label,left+u*(right-left),h-22);
+ ctx.fillText(series.axis,(left+right)/2,h-5);
+ const phasePanel=panels.find(p=>p.isPhase);
+ if(phasePanel){
+  const el=$(id), names=id==='gr_relativePhase'?['Matched/reference phase error']:id==='gr_spectralPhase'?['Raw geophone','Matched geophone','Reference hydrophone']:[id==='gr_geoResponse'?'Geophone':id==='gr_hydroResponse'?'Hydrophone':'Matching filter'];
+  let readout=$(id+'_phaseValues');
+  if(!readout){readout=document.createElement('div');readout.id=id+'_phaseValues';readout.className='note phase-values';el.insertAdjacentElement('afterend',readout);}
+  const freq=u=>series.axis.includes('log scale')?.5*(series.maxF/.5)**u:u*series.maxF;
+  const update=u=>{let idx=0;for(let i=1;i<series.x.length;i++)if(Math.abs(series.x[i]-u)<Math.abs(series.x[idx]-u))idx=i;
+   readout.replaceChildren();const heading=document.createElement('strong');heading.textContent='Phase at '+freq(series.x[idx]).toFixed(2)+' Hz';readout.append(heading);
+   phasePanel.lines.forEach(([values,color],i)=>{const span=document.createElement('span');span.style.color=color;span.textContent=names[i]+': '+(Number.isFinite(values[idx])?values[idx].toFixed(1)+'°':'— (masked)');readout.append(span);});
+  };
+  const initial=series.axis.includes('log scale')?Math.log(15/.5)/Math.log(series.maxF/.5):15/series.maxF;
+  update(el.phaseU??initial);el.onpointermove=e=>{const rect=el.getBoundingClientRect();el.phaseU=Math.max(0,Math.min(1,(e.clientX-rect.left-left)/(right-left)));update(el.phaseU);};
+  el.setAttribute('aria-label',phasePanel.label+' versus frequency; move pointer to read numerical phase values');
+ }
+}
+
+function extraSensorPlots(cfg){
+ const blue='#174c83',orange='#b46b24',green='#008b79';
+ const maxF=500/cfg.dtMs,ratio=maxF/.5,x=Array.from({length:401},(_,i)=>i/400), freqs=x.map(u=>.5*ratio**u);
+ const axis={x,maxF,ticks:[.5,1,3,10,30,100,300,500].filter(f=>f<maxF*.8).concat(maxF).map(f=>[Math.log(f/.5)/Math.log(ratio),f]),axis:'Frequency (Hz, log scale)'};
+ for(const [id,real,imag,unit,color] of [['gr_geoResponse','re','im','V/(m/s)',orange],['gr_hydroResponse','hr','hi','V/Pa',blue],['gr_filterResponse','fr','fi','V/V',green]]){
+  const z=freqs.map(f=>sensorResponse(f,cfg)), a=z.map(g=>20*Math.log10(Math.max(1e-12,Math.hypot(g[real],g[imag])))), ph=z.map(g=>Math.hypot(g[real],g[imag])>1e-12?Math.atan2(g[imag],g[real])*180/Math.PI:NaN);
+  sensorPlot(id,axis,[{label:'Magnitude (dB re 1 '+unit+')',lo:Math.floor(Math.min(...a)/10)*10-5,hi:Math.ceil(Math.max(...a)/10)*10+5,lines:[[a,color]]},absolutePanel('Absolute wrapped phase (°)',[[ph,color]])]);
+ }
+ sensorGather(cfg);
+
+}
+
+const greenQC='#008b79';let sgWindow=null,sgDrag=null,sgBounds={},sgGeomKey='';
+function sgFFT(r,i,inv=false){const N=r.length;for(let a=1,b=0;a<N;a++){let bit=N>>1;for(;b&bit;bit>>=1)b^=bit;b^=bit;if(a<b){[r[a],r[b]]=[r[b],r[a]];[i[a],i[b]]=[i[b],i[a]]}}for(let len=2;len<=N;len*=2){for(let a=0;a<N;a+=len)for(let b=0;b<len/2;b++){let q=(inv?2:-2)*Math.PI*b/len,c=Math.cos(q),d=Math.sin(q),j=a+b,k=j+len/2,u=r[k]*c-i[k]*d,v=r[k]*d+i[k]*c;r[k]=r[j]-u;i[k]=i[j]-v;r[j]+=u;i[j]+=v}}if(inv)for(let a=0;a<N;a++){r[a]/=N;i[a]/=N}}
+function sgSetWindow(v){sgWindow=v;['x0','x1','t0','t1'].forEach((k,i)=>$('sg_'+k).value=+v[i].toFixed(4));}
+function makeSensorNoise(N,dt,rms){const tones=[2,5,11,23,47,89,151,197].filter(f=>f<.5/dt),a=Float64Array.from({length:N},(_,i)=>tones.reduce((v,f,k)=>v+Math.sin(2*Math.PI*f*i*dt+k*k*.73),0));const mean=a.reduce((v,x)=>v+x,0)/N;for(let j=0;j<N;j++)a[j]-=mean;const scale=rms*1e-6/Math.max(1e-30,Math.sqrt(a.reduce((v,x)=>v+x*x,0)/N));return a.map(v=>v*scale);}
+function sensorGather(cfg){
+ const dt=cfg.dtMs/1000,N=2**Math.ceil(Math.log2(4.096/dt)),mid=N/2,vert=state.H-state.zs,dx=+shotSpacingInput.value/1000,nside=Math.floor(state.xmax/dx+1e-10),xmax=nside*dx,T=Math.hypot(vert,xmax*1000)/cfg.soundSpeed+Math.max(.8,waveMargin(cfg.packetHz)),cols=['#b46b24','#008b79','#174c83'];
+ const key=[vert,dx,xmax,T].join();if(key!==sgGeomKey){sgGeomKey=key;sgSetWindow([-xmax,xmax,0,T]);}for(const k of ['H','zs','xmax']){$('sg_'+k).value=state[k];$('sg_'+k+'r').value=state[k];}$('sg_spacing').value=shotSpacingInput.value;
+ const p=Float64Array.from({length:N},(_,i)=>wave((i-mid)*dt,cfg.packetHz)),pi=new Float64Array(N);sgFFT(p,pi);
+ // Unit-pressure templates, with K factored out. Noise is a repeatable acquisition-grid multitone disturbance, normalized over the periodic template.
+ const noise=makeSensorNoise(N,dt,cfg.noise),ni=new Float64Array(N);sgFFT(noise,ni);
+ const baseCfg={...cfg,K:-cfg.waterDensity*cfg.soundSpeed};const z=Array.from({length:5},()=>[new Float64Array(N),new Float64Array(N)]);
+ for(let k=0;k<=N/2;k++){const g=sensorResponse(k/(N*dt),baseCfg),gr=p[k]*g.re-pi[k]*g.im,gi=p[k]*g.im+pi[k]*g.re;const vals=[[gr,gi],[(gr*g.fr-gi*g.fi)/baseCfg.K,(gr*g.fi+gi*g.fr)/baseCfg.K],[p[k]*g.hr-pi[k]*g.hi,p[k]*g.hi+pi[k]*g.hr],[noise[k],ni[k]],[(noise[k]*g.fr-ni[k]*g.fi)/baseCfg.K,(noise[k]*g.fi+ni[k]*g.fr)/baseCfg.K]];vals.forEach(([r,i],j)=>{z[j][0][k]=r;z[j][1][k]=k===0||k===N/2?0:i;if(k>0&&k<N/2){z[j][0][N-k]=r;z[j][1][N-k]=-i}})}z.forEach(([r,i])=>sgFFT(r,i,true));
+ const geom=x=>{let L=Math.hypot(vert,x*1000);return {arrival:L/cfg.soundSpeed,A:vert/L,K:-cfg.waterDensity*cfg.soundSpeed*L/vert}};
+ function at(j,t){let q=mid+t/dt;if(j>=3)q=((q%N)+N)%N;if(q<0||q>=N)return 0;let k=Math.floor(q),f=q-k;return z[j][0][k]*(1-f)+(j>=3?z[j][0][(k+1)%N]:(z[j][0][k+1]??0))*f;}
+ function val(ch,g,t){const u=t-g.arrival;return ch===0?g.A/g.K*at(0,u)+at(3,t):ch===1?g.A*at(1,u)+g.K*at(4,t):g.A*at(2,u)}
+ const sampleVal=val;const gridVal=(ch,g,t)=>{const q=t/dt,j=Math.floor(q),u=q-j;return sampleVal(ch,g,j*dt)*(1-u)+sampleVal(ch,g,(j+1)*dt)*u;};
+ const peaks=[0,0,0];for(let j=0;j<=32;j++){let g=geom(xmax*j/32);for(let i=0;i<N;i+=4)for(let c=0;c<3;c++)peaks[c]=Math.max(peaks[c],Math.abs(val(c,g,g.arrival+(i-mid)*dt)));}peaks[1]=peaks[2]=Math.max(peaks[1],peaks[2]);
+ const ids=['gr_before','gr_after','gr_hydroGather'];
+ const mode=$('sg_display').value,scale=+$('sg_gain').value,wig=mode==='wiggle'||mode==='wiggleNeg',enhanced=$('sg_contrast').checked;
+ $('sg_contrast').disabled=wig;
+ {const [x0,x1]=gwindow(0,2*xmax/+$('sg_xzoom').value,-xmax,xmax),[t0,t1]=gwindow(T/2,T/+$('sg_tzoom').value,0,T);
+ $('sg_gainlabel').textContent=scale.toFixed(2)+'×';$('sg_xlabel').textContent=$('sg_xzoom').value+'×';$('sg_tlabel').textContent=$('sg_tzoom').value+'×';
+ ids.forEach((id,ch)=>{const active=ch===+$('sg_component').value;$(id).parentElement.hidden=!active;if(!active)return;const {ctx,w,h,d}=context(id),left=58,right=w-22,top=28,bottom=h-46,pw=Math.max(1,Math.round(right-left)),ph=Math.max(1,Math.round(bottom-top)),X=x=>left+(x-x0)/(x1-x0)*pw,Y=t=>top+(t-t0)/(t1-t0)*ph;
+ const first=clamp(Math.floor((x0+xmax)/dx),0,2*nside-1),end=clamp(Math.ceil((x1+xmax)/dx),first+1,2*nside),nx=end-first+1,offset=i=>(first+i-nside)*dx;
+ const ny=wig?Math.min(12000,Math.max(ph*2,Math.ceil((t1-t0)*waveBandwidth(cfg.packetHz)*12))):Math.max(2,Math.round(ph*Math.max(d,2))),columns=Math.max(2,Math.round(pw*d)),peak=Math.max(peaks[ch],1e-15),f={a:new Float32Array(nx*ny)};
+ for(let i=0;i<nx;i++){const g=geom(offset(i));for(let j=0;j<ny;j++)f.a[i*ny+j]=gridVal(ch,g,t0+(t1-t0)*j/(ny-1))/peak;}
+ const tone=v=>enhanced?Math.sign(v)*Math.sqrt(Math.min(1,Math.abs(v))):clamp(v,-1,1);
+ function value(x,y){const i=Math.round(x),j=Math.min(ny-2,Math.floor(y)),v=y-j;return (1-v)*f.a[i*ny+j]+v*f.a[i*ny+j+1];}
+ sgBounds[id]={l:left,t:top,pw,ph,xmax,T,x0,x1,t0,t1};
+ ctx.fillStyle='#fff';ctx.fillRect(left,top,pw,ph);ctx.save();ctx.beginPath();ctx.rect(left,top,pw,ph);ctx.clip();
+ if(mode==='wiggle'||mode==='wiggleNeg'){
+  const spacing=pw*dx/(x1-x0);for(let i=0;i<nx;i++){const xx=X(offset(i)),fx=i,N=Math.max(ph*2,Math.min(ny,5000));const vals=Array.from({length:N},(_,j)=>clamp(value(fx,j/(N-1)*(ny-1))*scale,-2,2)*Math.min(spacing*.7,60));ctx.beginPath();ctx.moveTo(xx,top);vals.forEach((v,j)=>ctx.lineTo(xx+(mode==='wiggleNeg'?Math.min(0,v):Math.max(0,v)),top+j/(N-1)*ph));ctx.lineTo(xx,bottom);ctx.closePath();ctx.fillStyle='#253747';ctx.fill();ctx.beginPath();vals.forEach((v,j)=>{const y=top+j/(N-1)*ph;j?ctx.lineTo(xx+v,y):ctx.moveTo(xx+v,y)});ctx.strokeStyle='#243746';ctx.lineWidth=.7;ctx.stroke();}
+ }else{
+  const off=document.createElement('canvas');off.width=columns;off.height=ny;const oc=off.getContext('2d'),im=oc.createImageData(off.width,ny);
+  for(let x=0;x<off.width;x++){
+   const pos=clamp((x0-offset(0)+(x1-x0)*x/(columns-1))/dx,0,nx-1);
+   const leftCol=Math.floor(pos),rightCol=Math.min(nx-1,leftCol+1),u=pos-leftCol;
+   for(let y=0;y<ny;y++){
+    const amplitude=(1-u)*f.a[leftCol*ny+y]+u*f.a[rightCol*ny+y];
+    const v=tone(amplitude*scale),a=Math.abs(v),i=(y*off.width+x)*4;if(mode==='gray'){const g=Math.round(128-127*v);im.data[i]=im.data[i+1]=im.data[i+2]=g;}else{const c=v>=0?[23,76,131]:[180,75,42];for(let j=0;j<3;j++)im.data[i+j]=Math.round(255+(c[j]-255)*a);}im.data[i+3]=255;}}oc.putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,left,top,pw,ph);
+ }
+ ctx.restore();ctx.strokeStyle='#a7b9c6';ctx.strokeRect(left,top,pw,ph);ctx.font='11px '+chartFont;ctx.fillStyle='#526b7d';ctx.textAlign='right';for(let i=0;i<=6;i++){let y=top+i/6*ph;line(ctx,left-4,y,left,y,'#8299a6');ctx.fillText((t0+i/6*(t1-t0)).toFixed(2),left-7,y+4);}ctx.textAlign='center';for(let i=0;i<=6;i++){let x=left+i/6*pw;line(ctx,x,bottom,x,bottom+4,'#8299a6');ctx.fillText((x0+i/6*(x1-x0)).toFixed(2),x,bottom+17);}ctx.fillText('Signed offset (km)',(left+right)/2,h-5);ctx.save();ctx.translate(13,(top+bottom)/2);ctx.rotate(-Math.PI/2);ctx.fillText('Time (s)',0,0);ctx.restore();
+ if(x0<0&&x1>0){ctx.setLineDash([3,5]);line(ctx,X(0),top,X(0),bottom,'rgba(98,116,128,.35)');ctx.setLineDash([]);}if(state.x>=x0&&state.x<=x1){let xx=X(state.x);ctx.setLineDash([5,4]);line(ctx,xx,top,xx,bottom,'rgba(22,140,120,.48)');ctx.setLineDash([]);ctx.fillStyle='#087a68';ctx.fillText('Selected '+state.x.toFixed(1)+' km',clamp(xx,left+55,right-55),top-9);}
+
+ const [a,b,c,e]=sgWindow;ctx.save();ctx.beginPath();ctx.rect(left,top,pw,ph);ctx.clip();ctx.strokeStyle='#087a68';ctx.setLineDash([4,3]);ctx.strokeRect(X(a),Y(c),X(b)-X(a),Y(e)-Y(c));ctx.restore();});}
+ const [x0,x1,win0,win1]=sgWindow,t0=Math.ceil(win0/dt-1e-8)*dt,t1=Math.floor(win1/dt+1e-8)*dt,ns=Math.max(0,Math.round((t1-t0)/dt)+1),M=2**Math.ceil(Math.log2(Math.max(4,ns))),maxF=1/(2*dt),count=Math.floor(maxF*M*dt)+1,amp=Array.from({length:3},()=>new Float64Array(count)),rr=amp.map(a=>a.slice()),ii=amp.map(a=>a.slice());let num=0,error=0,energy=0;
+ const first=Math.max(-nside,Math.ceil(x0/dx-1e-8)),last=Math.min(nside,Math.floor(x1/dx+1e-8)),stride=Math.max(1,Math.ceil((last-first+1)/96));
+ if(last<first||ns<4){for(const id of ['gr_spectralAmp','gr_spectralPhase','gr_relativePhase']){const {ctx,w,h}=context(id);ctx.fillStyle='#526b7d';ctx.fillText('Select at least one shot and four samples.',20,35);if($(id+'_phaseValues'))$(id+'_phaseValues').textContent='No valid spectral window';}$('gr_seisMetrics').textContent='Invalid spectral window: select at least one shot and four samples.';return;}
+ const crossR=new Float64Array(count),crossI=new Float64Array(count);
+ const taper=Float64Array.from({length:ns},(_,j)=>$('sg_taper').value==='hann'?.5-.5*Math.cos(2*Math.PI*j/(ns-1)):1),norm=Math.max(1e-12,taper.reduce((a,b)=>a+b,0));
+ for(let j=first;j<=last;j+=stride){let g=geom(j*dx);num++;let data=Array.from({length:3},()=>new Float64Array(M));for(let k=0;k<ns;k++){let t=t0+k*dt;for(let c=0;c<3;c++)data[c][k]=val(c,g,t)*taper[k];error+=(data[1][k]-data[2][k])**2;energy+=data[2][k]**2}const ims=data.map(r=>{const im=new Float64Array(M);sgFFT(r,im);return im;});for(let k=0;k<count;k++){crossR[k]+=data[1][k]*data[2][k]+ims[1][k]*ims[2][k];crossI[k]+=ims[1][k]*data[2][k]-data[1][k]*ims[2][k];}data.forEach((r,c)=>{let im=ims[c];for(let k=0;k<count;k++){let scale=(k===0||k===M/2?1:2)/norm,q=2*Math.PI*k/(M*dt)*(g.arrival-t0);amp[c][k]+=(r[k]**2+im[k]**2)*scale**2;rr[c][k]+=(r[k]*Math.cos(q)-im[k]*Math.sin(q))*scale;ii[c][k]+=(r[k]*Math.sin(q)+im[k]*Math.cos(q))*scale}})}
+ const db=amp.map(a=>Array.from(a,v=>20*Math.log10(Math.max(1e-15,Math.sqrt(v/Math.max(1,num)))))),phase=rr.map((a,c)=>{let peak=0;for(let k=0;k<count;k++)peak=Math.max(peak,Math.hypot(a[k],ii[c][k]));return Array.from(a,(v,k)=>Math.hypot(v,ii[c][k])>Math.max(1e-20,peak*.001)?Math.atan2(ii[c][k],v)*180/Math.PI:NaN)}),hi=Math.ceil(Math.max(...db.map(a=>a.reduce((v,b)=>Math.max(v,b),-300)))/10)*10+5,lo=hi-100,spec={maxF,x:Array.from({length:count},(_,k)=>k/(M*dt*maxF)),ticks:Array.from({length:5},(_,i)=>[i/4,+(i*maxF/4).toFixed(2)]),axis:'Frequency (Hz)'};
+ sensorPlot('gr_spectralAmp',spec,[{label:'RMS amplitude (dB re 1 V)',lo,hi,lines:db.map((a,i)=>[a.map(v=>v>=lo?v:NaN),cols[i]])}]);sensorPlot('gr_spectralPhase',spec,[absolutePanel('DA-aligned absolute wrapped phase (°)',phase.map((a,i)=>[a,cols[i]]))]);const cp=Math.max(1e-30,crossR.reduce((m,v,k)=>Math.max(m,Math.hypot(v,crossI[k])),0));const rel=Array.from(crossR,(v,k)=>Math.hypot(v,crossI[k])>cp*1e-6?Math.atan2(crossI[k],v)*180/Math.PI:NaN);sensorPlot('gr_relativePhase',spec,[{label:'Signed matched/reference phase error (°)',lo:-180,hi:180,isPhase:true,lines:[[rel,greenQC]]}]);$('gr_seisMetrics').textContent=`${num} of ${Math.max(0,last-first+1)} selected shots used (uniform sampling, max 96) · ${ns} samples per window (${t0.toFixed(4)}–${t1.toFixed(4)} s, acquisition grid) · FFT bin ${(1/(M*dt)).toFixed(2)} Hz · ${energy>1e-25?'Matched/reference RMS error '+(100*Math.sqrt(error/energy)).toFixed(2)+'%':'No measurable reference energy in window'}`;
+}
+for(const k of ['H','zs','xmax'])for(const id of ['sg_'+k,'sg_'+k+'r'])$(id).addEventListener('input',()=>{const e=$(id);if(e.validity.valid&&Number.isFinite(e.valueAsNumber)){state[k]=e.valueAsNumber;syncControl(k);$('sg_'+k).value=$('sg_'+k+'r').value=state[k];schedule()}});
+$('sg_spacing').innerHTML=shotSpacingInput.innerHTML;$('sg_spacing').onchange=()=>{shotSpacingInput.value=$('sg_spacing').value;schedule()};for(const k of ['sg_component','sg_display','sg_gain','sg_taper','sg_contrast','sg_xzoom','sg_tzoom'])$(k).addEventListener('input',schedule);
+for(const k of ['x0','x1','t0','t1'])$('sg_'+k).addEventListener('change',()=>{const b=sgBounds[['gr_before','gr_after','gr_hydroGather'][+$('sg_component').value]];if(!b)return;let v=['x0','x1','t0','t1'].map(k=>+$('sg_'+k).value);v=[clamp(Math.min(v[0],v[1]),-b.xmax,b.xmax),clamp(Math.max(v[0],v[1]),-b.xmax,b.xmax),clamp(Math.min(v[2],v[3]),0,b.T),clamp(Math.max(v[2],v[3]),0,b.T)];if(v[3]-v[2]<.002)v[2]=Math.max(0,v[3]-.002),v[3]=Math.min(b.T,v[2]+.002);sgSetWindow(v);schedule()});$('sg_viewreset').onclick=()=>{$('sg_xzoom').value=$('sg_tzoom').value=1;schedule()};$('sg_reset').onclick=()=>{sgGeomKey='';schedule()};
+for(const id of ['gr_before','gr_after','gr_hydroGather']){const el=$(id),pos=e=>{const b=sgBounds[id],r=el.getBoundingClientRect();return [clamp((e.clientX-r.left-b.l)/b.pw,0,1)*(b.x1-b.x0)+b.x0,clamp((e.clientY-r.top-b.t)/b.ph,0,1)*(b.t1-b.t0)+b.t0]};el.onpointerdown=e=>{if(!sgBounds[id])return;sgDrag=pos(e);el.setPointerCapture(e.pointerId)};el.onpointerup=e=>{if(!sgDrag)return;let a=sgDrag,b=pos(e);sgDrag=null;if(Math.abs(a[1]-b[1])<.002)return;sgSetWindow([Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])]);schedule()};el.onpointercancel=()=>sgDrag=null;}
+function renderSensor(){
+ const cfg={};
+ for(const el of document.querySelectorAll('#sensorControls input[type=number]')){
+  if(!Number.isFinite(el.valueAsNumber)||!el.validity.valid){$('gr_validation').textContent='Enter a valid '+el.parentElement.textContent.trim()+' value to update the plots.';return;}
+  cfg[el.id.slice(3)]=el.valueAsNumber;
+ }
+ cfg.K=-cfg.waterDensity*cfg.soundSpeed/Math.cos(cfg.angle*Math.PI/180);
+ $('gr_conversion').textContent='Theoretical response angle '+cfg.angle+'° (gather uses actual DA angle). 1 µm/s of vertical velocity corresponds to '+(cfg.K*1e-6).toFixed(3)+' Pa of recorded pressure.';
+ cfg.band=$('gr_band').value;cfg.dtMs=+$('gr_dt').value;$('gr_nyquist').textContent='Nyquist frequency: '+(500/cfg.dtMs)+' Hz · sample rate: '+(1000/cfg.dtMs)+' Hz';
+ $('gr_validation').textContent=waveBandwidth(cfg.packetHz)>500/cfg.dtMs?'Nominal source bandwidth exceeds Nyquist. With anti-alias enabled, high frequencies are attenuated; otherwise aliasing may occur.':'';
+ for(const id of ['gr_low','gr_high','gr_low_range','gr_high_range'])$(id).disabled=cfg.band!=='taper';
+ const hz=Math.min(cfg.packetHz,500/cfg.dtMs),at=sensorResponse(hz,cfg);
+ $('gr_readout').textContent='At '+hz+' Hz: filter gain '+Math.hypot(at.fr,at.fi).toFixed(3)+' V/V · absolute phase '+(Math.hypot(at.fr,at.fi)>0?absolutePhase(Math.atan2(at.fi,at.fr)*180/Math.PI).toFixed(1)+'°':'undefined')+' · signal amplitude recovered '+(100*at.recovery).toFixed(1)+'%.';
+ extraSensorPlots(cfg);
+}
+for(const num of document.querySelectorAll('#sensorControls input[type=number]')){
+ const slider=$(num.id+'_range');
+ slider.addEventListener('input',()=>{num.value=slider.value;schedule()});
+ num.addEventListener('input',()=>{if(num.validity.valid && Number.isFinite(num.valueAsNumber))slider.value=num.value;schedule()});
+}
+for(const el of document.querySelectorAll('#sensorControls select,#sensorView select,#gr_reference'))el.addEventListener('input',schedule);
+function render(){pending=false;const dt=sampleDt();$('gr_nyquist').textContent='Nyquist: '+(.5/dt)+' Hz · sample rate: '+(1/dt)+' Hz';$('aa_status').textContent=($('aa').checked?'Source low-pass: cosine taper from '+(.4/dt)+' to '+(.5/dt)+' Hz.':'Source anti-alias disabled.')+' Nominal bandwidth: '+waveBandwidth(state.f)+' Hz (approximate for Gaussian/Ricker).';if($('explorer').dataset.view==='sensor'){renderSensor();return}if(noiseTabActive){gather();return}let m=prepare(state.x*1000);if(daTabActive){anglePanel(m);daCorrectionPanel(m.es[0]);gather();return}geometry(m);$('events').innerHTML=m.es.map(e=>`<tr><td style="color:${arrivalColor(e.j)}">${names[e.j]}</td><td>${e.t.toFixed(3)}</td><td>${e.refTheta.toFixed(1)}</td><td>${e.amp.toFixed(3)}</td><td>${e.g.toFixed(2)}×</td></tr>`).join('');traceplot(m);gather()}
+for(const id of ['gr_dt','aa'])$(id).addEventListener('change',()=>{wvCache.clear();gcache=null;schedule()});
+const sharedSensor={gr_soundSpeed:'c',gr_waterDensity:'rho',gr_packetHz:'f'};function syncShared(){for(const [id,k] of Object.entries(sharedSensor)){$(id).value=state[k];$(id+'_range').value=state[k];}}for(const [id,k] of Object.entries(sharedSensor)){for(const el of [$(id),$(id+'_range')])el.addEventListener('input',()=>{const n=+el.value;if(el.validity.valid&&Number.isFinite(n)&&el.value!==''){state[k]=k==='rho'?Math.round(n/5)*5:n;syncControl(k);syncShared();gcache=null;schedule()}});for(const el of [$(k),$(k+'r')])el.addEventListener('input',syncShared);}syncShared();
+function schedule(){if(!pending){pending=true;requestAnimationFrame(render)}}for(const id of ['traceStyle','traceWindow','boost','gmode'])$(id).addEventListener('change',schedule);$('reset').onclick=()=>{$('gr_dt').value='1';$('aa').checked=true;wvCache.clear();gcache=null;$('wv_kind').value='legacy';for(const el of document.querySelectorAll('#waveletControls input'))el.value=el.defaultValue;syncWavelet();for(const el of document.querySelectorAll('#sensorControls input'))el.value=el.defaultValue;for(const id of ['gr_direction','gr_band','gr_tracePick'])$(id).selectedIndex=id==='gr_tracePick'?1:0;for(const [g,k,l,u,min,max,step,d] of specs){state[k]=d;$(k).value=$(k+'r').value=d}syncShared();$('gr_reference').checked=false;sgGeomKey='';$('sg_component').value='0';$('sg_display').value='color';$('sg_gain').value=3;$('sg_taper').value='hann';$('traceStyle').value='positive';$('traceWindow').value='all';$('boost').checked=false;$('gmode').value='U';$('noiseChannel').value='Sn';$('gdisplay').value='color';syncDisplayMenu();closeDisplayMenu();$('daChannel').value='corrected';$('daStyle').value='positive';$('daFullTime').checked=false;shotSpacingInput.value=defaultShotSpacing;$('gcontrast').checked=true;$('ggain').value=$('ggain').defaultValue;gview=null;schedule()};window.addEventListener('resize',schedule);selectWorkspaceTab('generalTab');
+
+function themeSliderTracks(){document.querySelectorAll('input[type=range]').forEach(el=>{const lo=+el.min,hi=+el.max;el.style.setProperty('--fill',((+el.value-lo)/Math.max(hi-lo,1e-9)*100)+'%')})}document.addEventListener('input',themeSliderTracks);document.addEventListener('change',themeSliderTracks);document.addEventListener('click',()=>requestAnimationFrame(themeSliderTracks));themeSliderTracks();
+</script></body></html>
